@@ -162,9 +162,13 @@ def main() -> int:
     print("\nsummary")
     for key, status in report:
         print(f"  {key:44s} {status}")
-    bad = [k for k, s in report if not s.startswith(("ok", "trained", "not trained"))]
+    gated = [k for k, s in report if s.startswith("SKIPPED") and "gated" in s]
+    bad = [k for k, s in report if not s.startswith(("ok", "trained", "not trained")) and k not in gated]
+    if gated:
+        print(f"\nwarning: {', '.join(gated)} skipped (gated, needs HF_TOKEN). The app still starts; "
+              "that task serves cached clips only and reports 'unavailable' in /health.")
     if bad:
-        print(f"\n{len(bad)} item(s) not ready. The app still starts; those tasks report 'unavailable' in /health.")
+        print(f"\n{len(bad)} item(s) failed: {', '.join(bad)}. The app still starts; those tasks report 'unavailable' in /health.")
     return 1 if bad else 0
 
 
