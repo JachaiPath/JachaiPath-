@@ -22,6 +22,37 @@ from .base import Call, SpeechToText, Transcript, log_call, timed
 GPU_LOCK = threading.Lock()  # STT and TTS never hold GPU memory at the same time
 
 
+SAMPLE_RATE = 16000
+
+
+def load_audio(path: Path):
+    """Any common recording -> mono float32 at 16 kHz. soundfile first (wav, flac, ogg, mp3),
+    PyAV for the rest (webm/opus from browsers, m4a). Done here because faster-whisper's own
+    decoder breaks on newer PyAV versions."""
+    import numpy as np
+
+    try:
+        import soundfile as sf
+
+        data, rate = sf.read(str(path), dtype="float32", always_2d=True)
+        data = data.mean(axis=1)
+    except Exception:  # noqa: BLE001 - not a soundfile format: decode with PyAV
+        import av
+
+        frames = []
+        with av.open(str(path)) as container:
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
+            for frame in container.decode(audio=0):
+                frames += [f.to_ndarray().reshape(-1) for f in resampler.resample(frame)]
+            frames += [f.to_ndarray().reshape(-1) for f in resampler.resample(None)]
+        data = (np.concatenate(frames).astype("float32") / 32768.0) if frames else np.zeros(0, "float32")
+        rate = SAMPLE_RATE
+    if rate != SAMPLE_RATE and len(data):
+        n = int(len(data) * SAMPLE_RATE / rate)
+        data = np.interp(np.linspace(0, len(data) - 1, n), np.arange(len(data)), data).astype("float32")
+    return data
+
+
 def free_gpu() -> None:
     gc.collect()
     try:
@@ -74,7 +105,7 @@ class FasterWhisperSTT(SpeechToText):
             with GPU_LOCK if self.device == "cuda" else self._lock:
                 try:
                     self.load()
-                    segments, info = self._model.transcribe(str(audio), language=language, task="transcribe",  # type: ignore[union-attr]
+                    segments, info = self._model.transcribe(load_audio(audio), language=language, task="transcribe",  # type: ignore[union-attr]
                                                             beam_size=5, vad_filter=True, condition_on_previous_text=False)
                     segs = list(segments)
                 finally:
