@@ -51,7 +51,8 @@ class SentenceTransformerEmbedder(Embedder):
 
                     kwargs["model_kwargs"] = {"torch_dtype": torch.float16}
                 self._model = SentenceTransformer(str(self._dir()), device=self.device, **kwargs)
-                self.dims = int(self._model.get_sentence_embedding_dimension() or 0)
+                dim = getattr(self._model, "get_embedding_dimension", None) or self._model.get_sentence_embedding_dimension
+                self.dims = int(dim() or 0)
             self._loaded = True
 
     def embed(self, texts: list[str]) -> tuple[list[list[float]], Call]:

@@ -26,13 +26,14 @@ from ..ml import registry
 from ..ml.classifier import unavailable_score
 from .extract import JOBS, Extraction, add_contact_phone, extract, merge_llm
 from .fingerprint import simhash
-from .reading import Payload, read, sample_manifest  # noqa: F401  (Payload, sample_manifest re-exported)
+from .reading import Payload, read, sample_manifest, second_read  # noqa: F401  (Payload, sample_manifest re-exported)
 from .text import nfc
 from .tools import StepResult, cost_check, licence_lookup, route_check, wording_signal_score
 from .verdict import decide
 
 log = logging.getLogger("jachaipath.pipeline")
 ENGINE_VERSION = "0.2.0"
+KEY_FIELDS = ("licence_number", "country", "fee_bdt")  # a document read missing any of these gets a second read
 STEPS = ["read_image", "find_agency", "check_licence", "check_cost", "check_route", "check_wording"]
 
 
@@ -97,8 +98,22 @@ def run_check(check_id: str, payload: Payload) -> None:
         # 1. read
         _set_step(db, check, "read_image", "running")
         reading = read(payload)
-        ocr = reading.result
         calls.extend(c.to_record() for c in reading.calls)
+        if reading.route == "document" and reading.result.outcome == "ok":
+            licence_rows = [r.data for r in snap.rows.get("licence_snapshot", [])]
+
+            def missing_keys(res) -> int:
+                e = extract(redact(nfc(res.text)).text, countries, licence_rows, quality=res.mean_confidence)
+                return sum(1 for k in KEY_FIELDS if not e.get(k))
+
+            gap = missing_keys(reading.result)
+            if gap:
+                other = second_read(payload, reading.result)
+                if other:
+                    calls.extend(c.to_record() for c in other.calls)
+                    if other.result.outcome == "ok" and missing_keys(other.result) < gap:
+                        reading = other
+        ocr = reading.result
         red = redact(nfc(ocr.text))
         read_step = StepResult("read_image")
         read_step.card = {"engine": ocr.engine, "engineVersion": ocr.engine_version, "outcome": ocr.outcome, "route": reading.route,

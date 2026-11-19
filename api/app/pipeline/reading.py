@@ -117,3 +117,21 @@ def read(payload: Payload) -> Reading:
     worst = doc if doc.outcome != "unavailable" else ad
     worst.blur_score = score
     return Reading(worst, calls, "image")
+
+
+def second_read(payload: Payload, first: OcrResult) -> Reading | None:
+    """A document read that left key fields missing: read the same image with the ad-image OCR too.
+    The caller keeps whichever read yields more clear key fields (plain code, runner.py)."""
+    if payload.kind != "image" or not payload.path or not payload.path.exists():
+        return None
+    img_ocr = registry.image_ocr()
+    if img_ocr.name == "mock" or not img_ocr.available()[0]:
+        return None
+    r = img_ocr.read(payload.path)
+    calls = [_call("image_ocr", r)]
+    if r.outcome != "ok":
+        return Reading(r, calls, "ad_image")
+    if img_ocr.name == "llama.cpp-vision":
+        r.mean_confidence = _vision_quality(r.text, first.text)
+    r.blur_score = first.blur_score
+    return Reading(r, calls, "ad_image_second_read")

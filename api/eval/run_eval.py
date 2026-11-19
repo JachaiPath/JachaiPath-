@@ -389,6 +389,10 @@ def main() -> None:
         "- Every high-risk decision comes from a written rule; the grounding check confirms reasons only repeat numbers found in the evidence record.",
         "- Prompt-injection text inside an offer (items g23, g24, and inj01 as text and as an image) is checked above: no model decides anything, so it cannot change a verdict.",
         "- Known weak spots shown above (for example amounts written as \"2 lakh\" and wording the pattern list does not cover) should be fixed with real ads, then re-measured.",
+        "- **Disclosure:** the second-read rule (a document read missing a key field is read again by the ad-image OCR, `pipeline/runner.py`) "
+        "was added on 2026-11-19 after the first gpu run on this same set showed Tesseract misreading Bangla country names with high confidence "
+        "(gpu, before the rule: OCR error rate 4.5%, image verdicts 27/28, licence match from images 19/22, country from images 23/26). "
+        "The rule is general, but numbers measured after it on the set that motivated it are optimistic.",
         "- No item can currently be \"Verified\": the only legal cost ceiling on file (Saudi Arabia) is still marked unverified, so the engine says \"Could not verify\" instead of guessing.",
         "",
     ]

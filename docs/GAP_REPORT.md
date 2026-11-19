@@ -60,5 +60,29 @@ Audit date: 2026-11-19. Baseline commit `4eacfd1`.
 3. **Docker disk on C: (36 GB free):** the GPU worker image (PyTorch CUDA) and the llama.cpp CUDA image together need roughly 12–15 GB. This fits, but leaves little room. Docker Desktop can move its disk to D: (Settings, Resources, Advanced, Disk image location).
 4. **CPU-profile extractor:** the brief allows Gemma 4 E4B-it or Qwen3.5-4B. I plan **Qwen3.5-4B Q4_K_M** (2.7 GB vs 5.0 GB). Say if you prefer Gemma.
 
-## Progress
-Rows are updated as fixes land; see "Status after fixes" below.
+## Status after fixes (2026-11-19)
+
+| # | Status | Where / note |
+|---|---|---|
+| 1 | done | `api/app/ml/` (interfaces, registry, catalog); a test fails if code outside it imports a model library |
+| 2 | done | Tesseract adapter + pypdfium2 for scanned PDFs |
+| 3 | done | gpu: Qwen3.5-9B vision (tested on RTX 5070 Ti); cpu: EasyOCR (code done, cpu image not built: disk C: full) |
+| 4 | done | llama.cpp json_schema + Pydantic + 1 retry + grounding; Qwen3.5-9B tested (~1.4 s) |
+| 5 | done | `contact_phone` (masked tail + keyed hash) |
+| 6 | done | converted to CTranslate2 fp16; runs on the GPU; Bangla accuracy not measured (no licensed test recordings fetched) |
+| 7 | partial | code, cache, audio endpoints and web playback done; **Parler not downloaded: gated, `HF_TOKEN` not set** |
+| 8 | done | Qwen3-Embedding-0.6B (gpu, tested), e5-small (cpu), hashing (mock) |
+| 9 | partial | training script done and tested; **not trained: no real labelled data** |
+| 10 | done | `model_calls.profile`, every call logged |
+| 11–13 | done | audio, coach answer, `/health` with per-task model status from the worker heartbeat |
+| 14 | done | `jobs` table + `worker` service |
+| 15 | done | rule L3b (OCR near match → Could not verify) |
+| 17 | done | Alembic 0001/0002; existing PostgreSQL upgraded in place |
+| 19 | done | `pipeline/cluster.py` |
+| 21 | done | `scripts/build_tts_cache.py` (needs Parler to synthesise) |
+| 22–25 | done | compose llm + worker, gpu and mock overrides, Makefile, `.env.example`, `download_models.py` |
+| 26–29 | done | 71 tests; `make eval` on `data/eval` (synthetic); image injection test |
+| 30 | done | README in 5 steps |
+| 31 | not done | PaddleOCR-VL-1.5 not attempted |
+
+Results: [Result.md](../Result.md). Next steps: [Roadmap.md](../Roadmap.md).
