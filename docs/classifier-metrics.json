@@ -1,0 +1,53 @@
+{
+  "model": "tfidf-char_wb-2-5 + logistic-regression(class_weight=balanced)",
+  "trainedAt": "2026-11-19T10:18:21+00:00",
+  "data": {
+    "folder": "C:\\Users\\Kajol deb nath\\OneDrive\\Desktop\\Hackathon\\International AI Builders Congress\\data\\labelled",
+    "files": [
+      "mendeley_financial_scams_v2.jsonl (518)"
+    ],
+    "n": 518,
+    "highRisk": 309,
+    "ok": 209
+  },
+  "split": {
+    "train": 310,
+    "validation": 104,
+    "test": 104,
+    "seed": 20261119
+  },
+  "threshold": 0.58,
+  "precisionFloor": 0.9,
+  "validation": {
+    "precision": 0.911,
+    "recall": 0.823,
+    "f1": 0.864,
+    "n": 104,
+    "positives": 62,
+    "tp": 51,
+    "fp": 5,
+    "fn": 11
+  },
+  "test": {
+    "precision": 0.893,
+    "recall": 0.806,
+    "f1": 0.847,
+    "n": 104,
+    "positives": 62,
+    "tp": 50,
+    "fp": 6,
+    "fn": 12
+  },
+  "jobOffers": {
+    "precision": 0.5,
+    "recall": 0.083,
+    "f1": 0.143,
+    "n": 22,
+    "positives": 12,
+    "tp": 1,
+    "fp": 1,
+    "fn": 11,
+    "source": "data\\eval\\items.jsonl",
+    "note": "synthetic job offers (data/eval); a veto check, not evidence of accuracy"
+  }
+}

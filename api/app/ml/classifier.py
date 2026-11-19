@@ -58,9 +58,14 @@ class TfidfLogRegClassifier(WordingClassifier):
             return {}
 
     def usable(self, m: dict[str, Any]) -> bool:
+        """Held-out precision >= the floor on enough test examples, AND no false alarm on any job offer
+        labelled legitimate (metrics["jobOffers"], written by the training script). The second check
+        guards against a model trained on other kinds of messages raising risk on genuine job offers."""
         test = m.get("test", {})
+        jobs = m.get("jobOffers")
         return (float(test.get("precision", 0)) >= settings.classifier_min_precision
-                and int(test.get("n", 0)) >= settings.classifier_min_test)
+                and int(test.get("n", 0)) >= settings.classifier_min_test
+                and (jobs is None or int(jobs.get("fp", 1)) == 0))
 
     def load(self) -> None:
         with self._lock:

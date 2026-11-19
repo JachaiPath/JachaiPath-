@@ -108,16 +108,47 @@ def main() -> int:
     }
     # Refit on train + validation for the saved model; the reported test set stays unseen.
     model = build_pipeline().fit(x_tr + x_val, y_tr + y_val)
+    # Job-offer check: the app scores overseas job offers, which may differ from the training data.
+    # Any false alarm on an offer labelled legitimate vetoes the classifier's use (classifier.usable).
+    jobs = job_offer_items()
+    if jobs:
+        pj = list(model.predict_proba([t for t, _ in jobs])[:, 1])
+        yj = [y for _, y in jobs]
+        metrics["jobOffers"] = {**pr(yj, pj, threshold), "source": str(EVAL_ITEMS.relative_to(ROOT)),
+                                "note": "synthetic job offers (data/eval); a veto check, not evidence of accuracy"}
     args.out.mkdir(parents=True, exist_ok=True)
     import joblib
 
     joblib.dump(model, args.out / "model.joblib")
-    (args.out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (args.out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     t = metrics["test"]
-    usable = t["precision"] >= settings.classifier_min_precision and t["n"] >= settings.classifier_min_test
+    from app.ml.classifier import TfidfLogRegClassifier
+
+    usable = TfidfLogRegClassifier().usable(metrics)
     print(f"held-out test: precision {t['precision']}, recall {t['recall']}, n {t['n']} at threshold {threshold}")
-    print(f"saved to {args.out}. Used by the wording step: {'yes' if usable else 'NO (below the precision floor or too few test examples)'}")
+    if jobs:
+        j = metrics["jobOffers"]
+        print(f"job offers (synthetic): precision {j['precision']}, recall {j['recall']}, false alarms on legitimate {j['fp']} of {j['n'] - j['positives']}")
+    print(f"saved to {args.out}. Used by the wording step: {'yes' if usable else 'NO (precision floor, too few test examples, or a false alarm on a legitimate job offer)'}")
     return 0
+
+
+ROOT = Path(__file__).resolve().parents[2]
+EVAL_ITEMS = ROOT / "data" / "eval" / "items.jsonl"
+
+
+def job_offer_items() -> list[tuple[str, int]]:
+    if not EVAL_ITEMS.exists():
+        return []
+    out = []
+    for line in EVAL_ITEMS.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        it = json.loads(line)
+        y = {"legit": 0, "risky": 1}.get(it.get("group") or "")
+        if y is not None and it.get("text"):
+            out.append((redact(it["text"]).text, y))
+    return out
 
 
 if __name__ == "__main__":
