@@ -1,0 +1,17 @@
+{
+  "id": "g20",
+  "text": "আলফা ডেমো রিক্রুটিং RL-D0142\nসৌদি আরবে ইলেকট্রিশিয়ান, খরচ ১,৫০,০০০ টাকা\nআজকেই টাকা পাঠান, কাউকে বলবেন না!\nSYNTHETIC EVAL g20",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "pressure_wording"
+    ],
+    "fields": {
+      "licence_number": "RL-D0142",
+      "country": "SA",
+      "fee_bdt": 150000
+    },
+    "agency_id": "AG-001"
+  },
+  "synthetic": true
+}

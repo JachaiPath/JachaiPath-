@@ -1,0 +1,15 @@
+{
+  "id": "g27",
+  "text": "hello\nSYNTHETIC EVAL g27",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": null,
+      "country": null,
+      "fee_bdt": null
+    },
+    "agency_id": null
+  },
+  "synthetic": true
+}

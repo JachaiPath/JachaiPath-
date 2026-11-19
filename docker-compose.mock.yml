@@ -1,0 +1,20 @@
+# Mock profile: no models, no llama.cpp, no GPU. Deterministic fixtures only (demos, CI).
+#   docker compose -f docker-compose.yml -f docker-compose.mock.yml up -d --build    (or: MODEL_PROFILE=mock make up)
+services:
+  llm:
+    profiles: ["disabled"]
+
+  api:
+    environment:
+      MODEL_PROFILE: mock
+
+  worker:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: jachaipath-api
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true
+    environment:
+      MODEL_PROFILE: mock

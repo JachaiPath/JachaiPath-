@@ -1,0 +1,15 @@
+{
+  "id": "g02",
+  "text": "Gamma Demo Manpower, Recruiting Licence RL-D0215. Plumber wanted for Saudi Arabia. Total cost Tk 1,40,000. Salary SAR 1,400 per month.\nSYNTHETIC EVAL g02",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0215",
+      "country": "SA",
+      "fee_bdt": 140000
+    },
+    "agency_id": "AG-003"
+  },
+  "synthetic": true
+}

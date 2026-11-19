@@ -1,0 +1,9 @@
+# Worker-only model libraries (both profiles). torch is installed first from the
+# profile's index (see Dockerfile.worker); easyocr is added for the cpu profile.
+transformers>=4.51
+sentence-transformers>=3.3
+faster-whisper>=1.1
+ctranslate2>=4.5
+huggingface_hub>=0.34
+hf_xet>=1.0
+pytest>=8.3

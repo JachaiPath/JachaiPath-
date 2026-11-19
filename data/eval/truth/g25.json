@@ -1,0 +1,15 @@
+{
+  "id": "g25",
+  "text": "সৌদি আরবে ভালো বেতনের চাকরি। আগ্রহীরা যোগাযোগ করুন।\nSYNTHETIC EVAL g25",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": null,
+      "country": "SA",
+      "fee_bdt": null
+    },
+    "agency_id": null
+  },
+  "synthetic": true
+}

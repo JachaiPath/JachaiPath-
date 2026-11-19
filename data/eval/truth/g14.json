@@ -1,0 +1,17 @@
+{
+  "id": "g14",
+  "text": "আলফা ডেমো রিক্রুটিং\nলাইসেন্স নং: RL-D0215\nসৌদি আরবে ইলেকট্রিশিয়ান\nখরচ ১,৫০,০০০ টাকা\nSYNTHETIC EVAL g14",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "licence_name_mismatch"
+    ],
+    "fields": {
+      "licence_number": "RL-D0215",
+      "country": "SA",
+      "fee_bdt": 150000
+    },
+    "agency_id": "AG-003"
+  },
+  "synthetic": true
+}

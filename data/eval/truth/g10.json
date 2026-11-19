@@ -1,0 +1,20 @@
+{
+  "id": "g10",
+  "text": "Alpha Demo Recruiting RL-D0142. Electrician, Saudi Arabia. Cost Tk 1,55,000. Call 01000-000777. Bring passport AB1234567 and NID 1987654321123.\nSYNTHETIC EVAL g10",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0142",
+      "country": "SA",
+      "fee_bdt": 155000
+    },
+    "agency_id": "AG-001",
+    "redactions": {
+      "phones": 1,
+      "ids": 1,
+      "passports": 1
+    }
+  },
+  "synthetic": true
+}

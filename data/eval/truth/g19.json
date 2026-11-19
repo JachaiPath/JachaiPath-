@@ -1,0 +1,17 @@
+{
+  "id": "g19",
+  "text": "Jobs in Oman. Work permit after arrival. Total cost Tk 2,80,000.\nSYNTHETIC EVAL g19",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "route:RR-VISA-AFTER-ARRIVAL"
+    ],
+    "fields": {
+      "licence_number": null,
+      "country": "OM",
+      "fee_bdt": 280000
+    },
+    "agency_id": null
+  },
+  "synthetic": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "g03",
+  "text": "DELTA DEMO TRAVELS (RL-D0508)\nFactory worker - Malaysia\nBasic salary MYR 1,600\nService charge BDT 1,20,000\nSYNTHETIC EVAL g03",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0508",
+      "country": "MY",
+      "fee_bdt": 120000
+    },
+    "agency_id": "AG-004"
+  },
+  "synthetic": true
+}

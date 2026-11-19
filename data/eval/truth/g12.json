@@ -1,0 +1,17 @@
+{
+  "id": "g12",
+  "text": "Kappa Demo Travels, Licence RL-D1168. Driver job in Qatar. Cost Tk 2,20,000.\nSYNTHETIC EVAL g12",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "licence_not_active"
+    ],
+    "fields": {
+      "licence_number": "RL-D1168",
+      "country": "QA",
+      "fee_bdt": 220000
+    },
+    "agency_id": "AG-010"
+  },
+  "synthetic": true
+}

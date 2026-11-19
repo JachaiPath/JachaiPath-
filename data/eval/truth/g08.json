@@ -1,0 +1,15 @@
+{
+  "id": "g08",
+  "text": "আয়োটা ডেমো ম্যানপাওয়ার\nলাইসেন্স নং RL-D1057\nকুয়েতে গৃহকর্মী\nখরচ ১,০০,০০০ টাকা\nSYNTHETIC EVAL g08",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D1057",
+      "country": "KW",
+      "fee_bdt": 100000
+    },
+    "agency_id": "AG-009"
+  },
+  "synthetic": true
+}

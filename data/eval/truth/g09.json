@@ -1,0 +1,15 @@
+{
+  "id": "g09",
+  "text": "Lambda Demo International RL-D1279 - Welder, Saudi Arabia. Total cost Tk 1,65,000.\nSYNTHETIC EVAL g09",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D1279",
+      "country": "SA",
+      "fee_bdt": 165000
+    },
+    "agency_id": "AG-011"
+  },
+  "synthetic": true
+}

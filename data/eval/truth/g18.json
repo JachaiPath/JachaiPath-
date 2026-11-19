@@ -1,0 +1,17 @@
+{
+  "id": "g18",
+  "text": "দুবাইতে ড্রাইভারের চাকরি! ভিজিট ভিসায় যাবেন। খরচ ৩,০০,০০০ টাকা।\nSYNTHETIC EVAL g18",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "route:RR-VISIT-VISA"
+    ],
+    "fields": {
+      "licence_number": null,
+      "country": "AE",
+      "fee_bdt": 300000
+    },
+    "agency_id": null
+  },
+  "synthetic": true
+}

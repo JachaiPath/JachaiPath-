@@ -185,3 +185,20 @@ def seed_all(db: Session) -> None:
     seed_access(db)
     seed_rules(db)
     seed_demo_history(db)
+
+
+if __name__ == "__main__":  # python -m app.seed  (make seed): migrate, then seed an empty database
+    from sqlalchemy import func as _f
+
+    from .db import SessionLocal, migrate
+    from .models import RuleRow as _R
+
+    migrate()
+    _db = SessionLocal()
+    try:
+        seed_all(_db)
+        print(f"rule rows: {_db.scalar(select(_f.count()).select_from(_R))}, "
+              f"demo checks: {_db.scalar(select(_f.count()).select_from(Check).where(Check.seeded.is_(True)))} "
+              f"(demo mode {'on' if settings.demo_mode else 'off'}; seeding only fills an empty database)")
+    finally:
+        _db.close()

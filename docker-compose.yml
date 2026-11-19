@@ -1,14 +1,34 @@
-# JachaiPath: web + API + PostgreSQL.
-#   cp .env.example .env    (then set JP_SECRET_KEY and POSTGRES_PASSWORD)
-#   docker compose up --build
+# JachaiPath: web + API + worker + llama.cpp + PostgreSQL. CPU profile by default.
+#   make setup && make models && make up          (MODEL_PROFILE in .env picks gpu | cpu | mock)
+# Without make:
+#   cpu : docker compose up -d --build
+#   gpu : docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#   mock: docker compose -f docker-compose.yml -f docker-compose.mock.yml up -d --build
 #   open http://localhost:3000
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://jachaipath:${POSTGRES_PASSWORD}@db:5432/jachaipath
+  JP_SECRET_KEY: ${JP_SECRET_KEY:?set JP_SECRET_KEY in .env (make setup)}
+  JP_DEMO_MODE: ${JP_DEMO_MODE:-1}
+  JP_COOKIE_SECURE: ${JP_COOKIE_SECURE:-0}
+  JP_OTP_REQUIRED: ${JP_OTP_REQUIRED:-0}
+  JP_RETENTION_DAYS: ${JP_RETENTION_DAYS:-30}
+  JP_SMTP_HOST: ${JP_SMTP_HOST:-}
+  JP_WORKER_MODE: external
+  MODEL_PROFILE: ${MODEL_PROFILE:-cpu}
+  LLM_URL: http://llm:8080
+  LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-90}
+  TTS_VOICE: ${TTS_VOICE:-}
+  CLASSIFIER_MIN_PRECISION: ${CLASSIFIER_MIN_PRECISION:-0.9}
+  CLUSTER_EMBED_MIN: ${CLUSTER_EMBED_MIN:-0.92}
+  CLUSTER_NGRAM_MIN: ${CLUSTER_NGRAM_MIN:-0.6}
+
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: jachaipath
       POSTGRES_USER: jachaipath
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (make setup)}
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -18,22 +38,50 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # Field extraction (and, on gpu, ad-image OCR). OpenAI-compatible API on :8080, internal only.
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-b12464
+    command: ["-m", "/models/llm/qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf", "--alias", "qwen3.5-4b-q4_k_m",
+              "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "-np", "1", "--jinja",
+              "-t", "${LLM_THREADS:-6}"]
+    volumes:
+      - ${MODELS_DIR:-./models}:/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+    restart: unless-stopped
+
   api:
     build:
       context: .
       dockerfile: api/Dockerfile
+    image: jachaipath-api
     environment:
-      DATABASE_URL: postgresql+psycopg://jachaipath:${POSTGRES_PASSWORD}@db:5432/jachaipath
-      JP_SECRET_KEY: ${JP_SECRET_KEY:?set JP_SECRET_KEY in .env}
-      JP_DEMO_MODE: ${JP_DEMO_MODE:-1}
-      JP_COOKIE_SECURE: ${JP_COOKIE_SECURE:-0}
-      JP_OTP_REQUIRED: ${JP_OTP_REQUIRED:-0}
-      JP_RETENTION_DAYS: ${JP_RETENTION_DAYS:-30}
-      JP_SMTP_HOST: ${JP_SMTP_HOST:-}
-      JP_LLM_URL: ${JP_LLM_URL:-}
-      JP_LLM_MODEL: ${JP_LLM_MODEL:-}
+      <<: *app-env
     volumes:
       - api-var:/var/jachaipath
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Runs every check (OCR, extraction, embeddings, classifier) and STT / TTS jobs.
+  worker:
+    build:
+      context: .
+      dockerfile: api/Dockerfile.worker
+      args:
+        PROFILE: cpu
+    image: jachaipath-worker:cpu
+    environment:
+      <<: *app-env
+      MODELS_DIR: /models
+    volumes:
+      - api-var:/var/jachaipath
+      - ${MODELS_DIR:-./models}:/models
     depends_on:
       db:
         condition: service_healthy
@@ -46,8 +94,9 @@ services:
       args:
         API_INTERNAL_URL: http://api:8000
         NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-true}
+    image: jachaipath-web
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     depends_on:
       api:
         condition: service_healthy

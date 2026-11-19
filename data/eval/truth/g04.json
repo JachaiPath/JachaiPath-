@@ -1,0 +1,15 @@
+{
+  "id": "g04",
+  "text": "এপসিলন ডেমো ইন্টারন্যাশনাল · লাইসেন্স RL-D0611\nকাতারে গাড়িচালক, ওয়ার্ক ভিসা\nখরচ ১,৮০,০০০ টাকা\nSYNTHETIC EVAL g04",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0611",
+      "country": "QA",
+      "fee_bdt": 180000
+    },
+    "agency_id": "AG-005"
+  },
+  "synthetic": true
+}

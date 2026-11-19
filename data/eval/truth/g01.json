@@ -1,0 +1,15 @@
+{
+  "id": "g01",
+  "text": "আলফা ডেমো রিক্রুটিং\nসৌদি আরবে ইলেকট্রিশিয়ান লাগবে\nলাইসেন্স নং: RL-D0142\nমোট খরচ: ১,৫০,০০০ টাকা\nবেতন: ১,৫০০ সৌদি রিয়াল\nSYNTHETIC EVAL g01",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0142",
+      "country": "SA",
+      "fee_bdt": 150000
+    },
+    "agency_id": "AG-001"
+  },
+  "synthetic": true
+}

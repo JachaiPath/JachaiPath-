@@ -1,0 +1,17 @@
+{
+  "id": "g16",
+  "text": "আলফা ডেমো রিক্রুটিং · RL-D0142\nসৌদি আরবে ইলেকট্রিশিয়ান\nমোট খরচ: ৪,৫০,০০০ টাকা\nবেতন ১,৫০০ রিয়াল\nSYNTHETIC EVAL g16",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "cost_above_ceiling"
+    ],
+    "fields": {
+      "licence_number": "RL-D0142",
+      "country": "SA",
+      "fee_bdt": 450000
+    },
+    "agency_id": "AG-001"
+  },
+  "synthetic": true
+}

@@ -7,3 +7,6 @@
 web/.git
 .env
 docs
+models
+demo-output
+data/eval/images/*.tmp

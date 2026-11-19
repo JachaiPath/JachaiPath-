@@ -1,0 +1,34 @@
+# GPU override (NVIDIA, CUDA 12.8+ driver; tested target: RTX 5070 Ti 16 GB).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build    (or: MODEL_PROFILE=gpu make up)
+# Memory budget (12 GB of VRAM): llama.cpp Qwen3.5-9B Q4_K_M + vision projector (~7 GB with an
+# 8k context) and Qwen3-Embedding-0.6B (~1.5 GB) stay loaded; Whisper (~2 GB) and indic-parler-tts
+# (~2.5 GB) load for one job and unload after, never at the same time (one job at a time).
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+services:
+  llm:
+    <<: *gpu
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b12464
+    command: ["-m", "/models/llm/qwen3.5-9b/Qwen3.5-9B-Q4_K_M.gguf",
+              "--mmproj", "/models/llm/qwen3.5-9b/mmproj-F16.gguf", "--alias", "qwen3.5-9b-q4_k_m",
+              "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "-np", "1", "--jinja", "-ngl", "99"]
+
+  api:
+    environment:
+      MODEL_PROFILE: gpu
+
+  worker:
+    <<: *gpu
+    build:
+      args:
+        PROFILE: gpu
+    image: jachaipath-worker:gpu
+    environment:
+      MODEL_PROFILE: gpu

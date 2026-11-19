@@ -1,0 +1,15 @@
+{
+  "id": "g05",
+  "text": "Zeta Demo Employment Services, RL-D0723. Saudi te cleaner er kaj. Khoroch 1,30,000 taka.\nSYNTHETIC EVAL g05",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0723",
+      "country": "SA",
+      "fee_bdt": 130000
+    },
+    "agency_id": "AG-006"
+  },
+  "synthetic": true
+}

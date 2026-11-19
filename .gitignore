@@ -4,3 +4,5 @@ api/var/
 **/__pycache__/
 *.pyc
 docs/results.json
+models/
+demo-output/

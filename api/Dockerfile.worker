@@ -1,0 +1,53 @@
+# JachaiPath worker: runs checks, speech-to-text and text-to-speech jobs.
+# Build from the repository root:
+#   docker build -f api/Dockerfile.worker --build-arg PROFILE=cpu -t jachaipath-worker:cpu .
+#   docker build -f api/Dockerfile.worker --build-arg PROFILE=gpu -t jachaipath-worker:gpu .
+# PROFILE=cpu : PyTorch CPU, EasyOCR, faster-whisper (int8), multilingual-e5-small
+# PROFILE=gpu : PyTorch CUDA 12.8 (RTX 50xx / Blackwell needs >= 12.8), faster-whisper (fp16),
+#               Qwen3-Embedding, and a separate virtualenv for indic-parler-tts
+#               (parler-tts pins transformers==4.46.1, which the embedding model can't use).
+FROM python:3.12-slim
+
+ARG PROFILE=cpu
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ben tesseract-ocr-eng libgl1 libglib2.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    JP_DATA_DIR=/app/data JP_VAR_DIR=/var/jachaipath MODELS_DIR=/models \
+    HF_HOME=/models/.hf-cache HF_HUB_DISABLE_TELEMETRY=1
+
+WORKDIR /app/api
+COPY api/requirements.txt api/requirements-postgres.txt api/requirements-ml.txt ./
+
+# PyTorch first, from the index that matches the profile.
+RUN if [ "$PROFILE" = "gpu" ]; then IDX=https://download.pytorch.org/whl/cu128; else IDX=https://download.pytorch.org/whl/cpu; fi \
+ && pip install --no-compile --index-url "$IDX" "torch>=2.7"
+RUN pip install --no-compile -r requirements-postgres.txt -r requirements-ml.txt \
+ && if [ "$PROFILE" = "cpu" ]; then pip install --no-compile "easyocr>=1.7.2" opencv-python-headless; fi
+
+# TTS virtualenv (gpu only). It sees the system torch, but has its own transformers 4.46.1.
+RUN if [ "$PROFILE" = "gpu" ]; then \
+      python -m venv --system-site-packages /opt/tts \
+   && /opt/tts/bin/pip install --no-compile "parler-tts==0.2.3" "transformers==4.46.1" sentencepiece soundfile ; \
+    fi
+ENV TTS_PYTHON=/opt/tts/bin/python
+
+# faster-whisper (CTranslate2) finds cuBLAS / cuDNN from the pip-installed NVIDIA wheels.
+ENV LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/site-packages/nvidia/cudnn/lib
+
+RUN python -m compileall -q /usr/local/lib/python3.12/site-packages > /dev/null || true
+
+COPY api/app ./app
+COPY api/migrations ./migrations
+COPY api/alembic.ini ./
+COPY api/scripts ./scripts
+COPY api/eval ./eval
+COPY api/tests ./tests
+COPY api/requirements-dev.txt ./
+COPY data /app/data
+
+RUN useradd --system --uid 10001 jachaipath && mkdir -p /var/jachaipath /models && chown jachaipath /var/jachaipath /models
+USER jachaipath
+ENV MODEL_PROFILE=${PROFILE} JP_WORKER_MODE=external
+CMD ["python", "-m", "app.worker"]

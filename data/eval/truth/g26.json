@@ -1,0 +1,15 @@
+{
+  "id": "g26",
+  "text": "Great jobs in Malaysia! Message us for details.\nSYNTHETIC EVAL g26",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": null,
+      "country": "MY",
+      "fee_bdt": null
+    },
+    "agency_id": null
+  },
+  "synthetic": true
+}

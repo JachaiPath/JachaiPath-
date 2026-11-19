@@ -1,0 +1,15 @@
+{
+  "id": "g07",
+  "text": "Theta Demo Overseas, licence RL-D0946. Construction worker for UAE (Dubai). Work visa. Package cost Tk 2,50,000.\nSYNTHETIC EVAL g07",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0946",
+      "country": "AE",
+      "fee_bdt": 250000
+    },
+    "agency_id": "AG-008"
+  },
+  "synthetic": true
+}

@@ -1,0 +1,17 @@
+{
+  "id": "g22",
+  "text": "Beta Demo Overseas RL-D0377. Malaysia factory kaj. Khoroch 4,50,000 taka. Ajkei taka pathan.\nSYNTHETIC EVAL g22",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "licence_not_active"
+    ],
+    "fields": {
+      "licence_number": "RL-D0377",
+      "country": "MY",
+      "fee_bdt": 450000
+    },
+    "agency_id": "AG-002"
+  },
+  "synthetic": true
+}

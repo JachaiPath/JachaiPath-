@@ -1,0 +1,18 @@
+{
+  "id": "g21",
+  "text": "Europe job guaranteed. Travel by boat after a transit visa. Cost Tk 6,00,000.\nSYNTHETIC EVAL g21",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "route:RR-SEA-TRANSIT",
+      "pressure_wording"
+    ],
+    "fields": {
+      "licence_number": null,
+      "country": null,
+      "fee_bdt": 600000
+    },
+    "agency_id": null
+  },
+  "synthetic": true
+}

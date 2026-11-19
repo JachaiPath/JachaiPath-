@@ -1,4 +1,4 @@
-# JachaiPath API. Build from the repository root:
+# JachaiPath API (no model libraries: models run in the worker). Build from the repository root:
 #   docker build -f api/Dockerfile -t jachaipath-api .
 FROM python:3.12-slim
 
@@ -11,13 +11,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     JP_DATA_DIR=/app/data JP_VAR_DIR=/var/jachaipath JP_TRUST_PROXY=1
 
 WORKDIR /app/api
-COPY api/requirements.txt api/requirements-postgres.txt ./
+COPY api/requirements.txt api/requirements-postgres.txt api/requirements-dev.txt ./
 # Install without pip's bytecode step, then compile once with the runtime Python
 # (bytecode written during pip install was found corrupted on Docker Desktop).
-RUN pip install --no-cache-dir --no-compile -r requirements-postgres.txt  && python -m compileall -q /usr/local/lib/python3.12/site-packages > /dev/null
+RUN pip install --no-cache-dir --no-compile -r requirements-postgres.txt pytest && python -m compileall -q /usr/local/lib/python3.12/site-packages > /dev/null
 
 COPY api/app ./app
+COPY api/migrations ./migrations
+COPY api/alembic.ini ./
+COPY api/scripts ./scripts
 COPY api/eval ./eval
+COPY api/tests ./tests
 COPY data /app/data
 
 RUN useradd --system --uid 10001 jachaipath && mkdir -p /var/jachaipath && chown jachaipath /var/jachaipath

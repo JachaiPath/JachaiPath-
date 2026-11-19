@@ -1,0 +1,17 @@
+{
+  "id": "g15",
+  "text": "Unlisted Demo Recruiting Agency, Licence RL-D9999. Saudi Arabia driver. Cost Tk 1,50,000.\nSYNTHETIC EVAL g15",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "licence_not_found"
+    ],
+    "fields": {
+      "licence_number": "RL-D9999",
+      "country": "SA",
+      "fee_bdt": 150000
+    },
+    "agency_id": null
+  },
+  "synthetic": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "g06",
+  "text": "Eta Demo Recruiting RL-D0834. Oman e driver visa ache, 2 lakh taka lagbe.\nSYNTHETIC EVAL g06",
+  "expected": {
+    "verdict": "could_not_verify",
+    "signals": [],
+    "fields": {
+      "licence_number": "RL-D0834",
+      "country": "OM",
+      "fee_bdt": 200000
+    },
+    "agency_id": "AG-007"
+  },
+  "synthetic": true
+}

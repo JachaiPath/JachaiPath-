@@ -1,0 +1,17 @@
+{
+  "id": "g17",
+  "text": "Gamma Demo Manpower RL-D0215. Saudi Arabia, mason. Total cost Tk 3,00,000.\nSYNTHETIC EVAL g17",
+  "expected": {
+    "verdict": "high_risk",
+    "signals": [
+      "cost_above_ceiling"
+    ],
+    "fields": {
+      "licence_number": "RL-D0215",
+      "country": "SA",
+      "fee_bdt": 300000
+    },
+    "agency_id": "AG-003"
+  },
+  "synthetic": true
+}
