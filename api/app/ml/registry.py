@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from ..config import settings
 from . import catalog
-from .base import Adapter, DocumentOCR, Embedder, FieldExtractor, ImageOCR, ScamClassifier, SpeechToText, TextToSpeech
+from .base import Adapter, DocumentOCR, Embedder, FieldExtractor, ImageOCR, WordingClassifier, SpeechToText, TextToSpeech
 
 log = logging.getLogger("jachaipath.ml")
 
@@ -62,7 +62,7 @@ def _embedder(p: str) -> Embedder:
     return HashingEmbedder()
 
 
-def _classifier(p: str) -> ScamClassifier:
+def _classifier(p: str) -> WordingClassifier:
     from .classifier import TfidfLogRegClassifier
 
     return TfidfLogRegClassifier()
@@ -91,7 +91,7 @@ def extractor() -> FieldExtractor: return get("extract")  # noqa: E704
 def stt() -> SpeechToText: return get("stt")  # noqa: E704
 def tts() -> TextToSpeech: return get("tts")  # noqa: E704
 def embedder() -> Embedder: return get("embed")  # noqa: E704
-def classifier() -> ScamClassifier: return get("classify")  # noqa: E704
+def classifier() -> WordingClassifier: return get("classify")  # noqa: E704
 
 
 def preload() -> None:

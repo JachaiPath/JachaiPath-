@@ -75,8 +75,8 @@ export function VerdictView({ status, fromCache }: { status: CheckStatus; fromCa
 
   function listen() {
     if (speech.speaking) return speech.stop()
-    const ok = speech.speak(speechText(ev, lang, common.verdict[state].label, common.verdict[state].summary))
-    setNoVoice(!ok)
+    const text = speechText(ev, lang, common.verdict[state].label, common.verdict[state].summary)
+    void speech.play(`/api/v1/checks/${encodeURIComponent(status.id)}/audio?lang=${lang}`, text).then((ok) => setNoVoice(!ok))
   }
 
   async function share() {

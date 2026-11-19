@@ -249,7 +249,7 @@ def route_check(text: str, snap: Snapshot) -> StepResult:
 def wording_signal_score(text: str, snap: Snapshot, clf: Any = None) -> StepResult:
     """Decision table T: weighted wording patterns. High band = high-risk signal;
     medium band = a note only. Each pattern group counts once.
-    T2: the trained wording classifier (`clf`, an ml.base.ClassifierScore) can lift a
+    T4: the trained wording classifier (`clf`, an ml.base.ClassifierScore) can lift a
     *medium* band to high, and only when its saved held-out precision cleared the floor
     (clf.usable). It can never create a signal from a low band on its own."""
     res = StepResult("check_wording")
@@ -279,7 +279,7 @@ def wording_signal_score(text: str, snap: Snapshot, clf: Any = None) -> StepResu
         res.use(r)
     if band == "high":
         sig = M.sig_wording(phrases, titles)
-        sig["rule"] = {"table": "text_signals", "ruleId": "T2-classifier-lift" if lifted else "T1-high-band", "rowVersion": None}
+        sig["rule"] = {"table": "text_signals", "ruleId": "T4-classifier-lift" if lifted else "T1-high-band", "rowVersion": None}
         sig["source"] = source_ref(matched_rows[0])
         res.signals.append(sig)
         res.outcome = "warning"

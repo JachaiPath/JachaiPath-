@@ -171,7 +171,7 @@ class Check(Base):
     top_signal: Mapped[str | None] = mapped_column(String(64), nullable=True)
     appeal_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     error: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    # near-duplicate text linking (scam-network view): vector of the redacted text + the model that made it
+    # near-duplicate text linking (linked-ads view): vector of the redacted text + the model that made it
     embedding: Mapped[Any] = mapped_column(JSON, nullable=True)
     embedding_model: Mapped[str | None] = mapped_column(String(80), nullable=True)
 

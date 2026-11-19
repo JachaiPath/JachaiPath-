@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 /**
- * Read text aloud with the phone's own voice (Web Speech API). Bangla uses a
- * bn-BD / bn-IN voice when the phone has one; otherwise `supported` is false
- * for that language and the UI says so in plain words.
- * When the backend gets a Bangla TTS endpoint, swap `speak` for an <audio> URL.
+ * Read aloud. `play(url, text)` first plays the server's Bangla audio (fixed
+ * sentences, cached clips: GET /api/v1/checks/{id}/audio). If the server has
+ * no audio for it (HTTP 409 on the cpu profile, offline, ...), it falls back to
+ * the phone's own voice (Web Speech API, bn-BD / bn-IN when the phone has one).
+ * `play` resolves false only when neither is available; the UI then says so.
  */
 export function useSpeech(lang: "bn" | "en") {
   const [speaking, setSpeaking] = useState(false)
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null | undefined>(undefined)
   const utter = useRef<SpeechSynthesisUtterance | null>(null)
+  const audio = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -38,6 +40,8 @@ export function useSpeech(lang: "bn" | "en") {
 
   const stop = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel()
+    audio.current?.pause()
+    audio.current = null
     setSpeaking(false)
   }, [])
 
@@ -59,5 +63,33 @@ export function useSpeech(lang: "bn" | "en") {
     [voice]
   )
 
-  return { speak, stop, speaking, supported: voice !== null, ready: voice !== undefined }
+  const play = useCallback(
+    (url: string, text: string): Promise<boolean> =>
+      new Promise((resolve) => {
+        stop()
+        const a = new Audio(url)
+        audio.current = a
+        let settled = false
+        const fallback = () => {
+          if (settled) return
+          settled = true
+          if (audio.current === a) audio.current = null
+          setSpeaking(false)
+          resolve(speak(text))
+        }
+        a.onended = () => setSpeaking(false)
+        a.onerror = fallback
+        a.play().then(
+          () => {
+            settled = true
+            setSpeaking(true)
+            resolve(true)
+          },
+          fallback
+        )
+      }),
+    [speak, stop]
+  )
+
+  return { speak, play, stop, speaking, supported: voice !== null, ready: voice !== undefined }
 }

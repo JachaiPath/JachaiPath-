@@ -1,4 +1,4 @@
-"""Near-duplicate offer text, for the scam-network view (staff only).
+"""Near-duplicate offer text, for the linked-ads view (staff only).
 
 Two checks are linked as the same text template when any of these holds
 (union-find over all pairs, thresholds in settings / .env):

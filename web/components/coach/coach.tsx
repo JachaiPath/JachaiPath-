@@ -199,7 +199,8 @@ function Session({ trade }: { trade: CoachTrade }) {
   function readAloud() {
     if (speech.speaking) return speech.stop()
     const text = `${q.prompt[lang]} ${q.options.map((o, i) => `${localDigits(i + 1, lang)}. ${o[lang]}`).join(". ")}`
-    if (!speech.speak(text)) setVoiceNote(t.noVoice)
+    const url = `/api/v1/coach/trades/${encodeURIComponent(trade.id)}/questions/${encodeURIComponent(q.id)}/audio?lang=${lang}`
+    void speech.play(url, text).then((ok) => setVoiceNote(ok ? null : t.noVoice))
   }
 
   function answerByVoice() {

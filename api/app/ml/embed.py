@@ -1,4 +1,4 @@
-"""Embedding adapters (near-duplicate offer text for the scam-network view).
+"""Embedding adapters (near-duplicate offer text for the linked-ads view).
 
 gpu: Qwen/Qwen3-Embedding-0.6B (sentence-transformers, CUDA, float16).
 cpu: intfloat/multilingual-e5-small (sentence-transformers, CPU; "query: " prefix

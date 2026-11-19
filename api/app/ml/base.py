@@ -229,7 +229,7 @@ class ClassifierScore:
     call: Call
 
 
-class ScamClassifier(Adapter):
+class WordingClassifier(Adapter):
     task = "classify"
 
     @abstractmethod

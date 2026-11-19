@@ -8,7 +8,7 @@
 
 | Method & path | Role | Purpose |
 |---|---|---|
-| `GET /health` | anyone | Status, demo mode, OCR and LLM availability |
+| `GET /health` | anyone | Status, demo mode, `profile`, `worker` (mode, heartbeat alive), and `models`: per task the implementation, model id, available/loaded and the reason when unavailable |
 | `GET /v1/samples` | anyone | Built-in demo sample ids |
 | `POST /v1/checks` | anonymous, rate-limited per device + IP | Start a check. Multipart: exactly one of `file` (image or PDF, ≤ 8 MB), `text` (≤ 8000 chars), `sampleId`; plus `consent=true` (required), `keepImage`, `locale`. Returns `202 {checkId}` |
 | `GET /v1/checks/{id}` | holder of the id | `{status, steps[], evidence?}`. Poll until `status` is `done` or `failed` |
@@ -19,6 +19,9 @@
 | `GET /v1/appeals/{code}` | holder of the code | Appeal status and the officer's note |
 | `GET /v1/coach/trades` | anyone | Practice trades |
 | `GET /v1/coach/trades/{id}` | anyone | Questions (demo, unofficial) |
+| `GET /v1/coach/trades/{id}/questions/{qid}/audio?lang=bn` | anyone | The question and its numbered options spoken (MP3), from cached clips; 409 `audio_clip_missing` with a message if any clip is missing |
+| `POST /v1/coach/trades/{id}/questions/{qid}/answer` | anyone, 60 spoken answers/hour per IP | Form: `choice` (option index) **or** `file` (a spoken answer: wav, ogg/opus, webm, mp3, m4a, flac; ≤ 5 MB) + `lang`. Returns `chosen`, `correct`, `understood`, `answer`, `explain`, and for audio the `transcript`, `matchedBy` (`ordinal`, `text`, `unclear`) and STT model/confidence. Unclear speech gives `understood: false`, never a guess. The recording is deleted after transcription. 503 `speech_unavailable` if no STT model |
+| `GET /v1/checks/{id}/audio?lang=bn` | anyone with the id | The verdict read aloud (MP3): fixed sentences only (verdict, each signal's title, each missing item and its action). All or nothing: 409 `audio_clip_missing` with a Bangla/English message if a clip is missing; on the gpu profile missing clips are synthesised first |
 | `POST /v1/passport/demo-credential` | anonymous, rate-limited | Issue a demo SD-JWT credential (fictional holder) |
 | `GET /v1/passport/jwks` | anyone | Issuer public key (JWK) |
 | `POST /v1/passport/verify` | anyone | `{presentation}` → signature, disclosed claims, errors |
@@ -70,7 +73,7 @@ The full shape is in `docs/evidence-record.schema.json`.
 | `GET /v1/staff/agencies?q&status&division&minHighRisk&sort&dir&page&pageSize` | `agencies:view` | Flagged agencies table |
 | `GET /v1/staff/agencies/{id}` | `agencies:view` | Licence row, stats, signals, linked agencies, recent checks |
 | `GET /v1/staff/checks/{id}/evidence` | `evidence:view` | Evidence record (each view is audited) |
-| `GET /v1/staff/network?days=` | `network:view` | Nodes, edges and clusters of ads sharing a phone hash or template |
+| `GET /v1/staff/network?days=` | `network:view` | Nodes, edges and clusters of high-risk ads linked by a shared phone hash, the same agency (licence match, or name as written), or near-duplicate text (SimHash, embedding cosine, char 5-gram Jaccard); `textLinks` counts links per method, `thresholds` shows the cut-offs |
 | `GET /v1/staff/appeals?status=` | `appeals:view` | Appeals queue |
 | `POST /v1/staff/appeals/{id}/decision` | `appeals:approve` (Reviewer) | `{decision: upheld/overturned, note}` |
 | `GET /v1/staff/exports/aggregate.csv?days=` | `exports:export` | Per-agency counts only; audited |

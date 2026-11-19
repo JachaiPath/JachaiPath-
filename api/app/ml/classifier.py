@@ -18,7 +18,7 @@ from typing import Any
 
 from ..config import settings
 from . import catalog
-from .base import Call, ClassifierScore, ScamClassifier, log_call, timed
+from .base import Call, ClassifierScore, WordingClassifier, log_call, timed
 
 
 def build_pipeline():
@@ -33,7 +33,7 @@ def build_pipeline():
     ])
 
 
-class TfidfLogRegClassifier(ScamClassifier):
+class TfidfLogRegClassifier(WordingClassifier):
     name = "sklearn"
     model_id = "tfidf-char2-5+logreg"
 
