@@ -48,6 +48,22 @@ class Settings:
     tesseract_cmd: str | None = None
     smtp_host: str | None = None
     smtp_from: str = "no-reply@jachaipath.test"
+    # ---- model layer (app/ml). See .env.example for every variable.
+    model_profile: str = "cpu"  # gpu | cpu | mock
+    models_dir: Path = ROOT_DIR / "models"
+    llm_hosted: bool = False  # True if LLM_URL is a hosted (non-local) service: images are then never sent to it
+    llm_timeout_s: int = 90
+    tts_python: str | None = None
+    tts_voice: str = ""
+    worker_mode: str = "inline"  # inline (thread pool in the API) | external (separate worker service)
+    classifier_min_precision: float = 0.9
+    classifier_min_test: int = 50
+    cluster_embed_min: float = 0.92
+    cluster_ngram_min: float = 0.6
+
+    @property
+    def audio_dir(self) -> Path:
+        return self.var_dir / "audio"
 
     @property
     def uploads_dir(self) -> Path:
@@ -81,6 +97,16 @@ def _secret(var_dir: Path, demo: bool) -> str:
     return key
 
 
+PROFILES = ("gpu", "cpu", "mock")
+
+
+def _profile() -> str:
+    raw = os.environ.get("MODEL_PROFILE", "cpu").strip().lower()
+    if raw not in PROFILES:
+        raise RuntimeError(f"MODEL_PROFILE must be one of {', '.join(PROFILES)} (got {raw!r})")
+    return raw
+
+
 def load_settings() -> Settings:
     var_dir = Path(os.environ.get("JP_VAR_DIR", API_DIR / "var"))
     var_dir.mkdir(parents=True, exist_ok=True)
@@ -102,13 +128,24 @@ def load_settings() -> Settings:
         rate_appeals_per_ip_hour=_int("JP_RATE_APPEALS_IP", 10),
         rate_login_per_ip_15min=_int("JP_RATE_LOGIN_IP", 10),
         cors_origins=[o for o in os.environ.get("JP_CORS_ORIGINS", "").split(",") if o],
-        llm_url=os.environ.get("JP_LLM_URL") or None,
-        llm_model=os.environ.get("JP_LLM_MODEL") or None,
+        llm_url=os.environ.get("LLM_URL") or os.environ.get("JP_LLM_URL") or None,
+        llm_model=os.environ.get("LLM_MODEL") or os.environ.get("JP_LLM_MODEL") or None,
         tesseract_cmd=os.environ.get("JP_TESSERACT_CMD") or None,
         smtp_host=os.environ.get("JP_SMTP_HOST") or None,
         smtp_from=os.environ.get("JP_SMTP_FROM", "no-reply@jachaipath.test"),
+        model_profile=_profile(),
+        models_dir=Path(os.environ.get("MODELS_DIR") or ROOT_DIR / "models"),
+        llm_hosted=_bool("LLM_HOSTED", False),
+        llm_timeout_s=_int("LLM_TIMEOUT_S", 90),
+        tts_python=os.environ.get("TTS_PYTHON") or None,
+        tts_voice=os.environ.get("TTS_VOICE", ""),
+        worker_mode=os.environ.get("JP_WORKER_MODE", "inline").strip().lower(),
+        classifier_min_precision=float(os.environ.get("CLASSIFIER_MIN_PRECISION", "0.9")),
+        classifier_min_test=_int("CLASSIFIER_MIN_TEST", 50),
+        cluster_embed_min=float(os.environ.get("CLUSTER_EMBED_MIN", "0.92")),
+        cluster_ngram_min=float(os.environ.get("CLUSTER_NGRAM_MIN", "0.6")),
     )
-    for d in (s.uploads_dir, s.tmp_dir, s.outbox_dir, s.keys_dir):
+    for d in (s.uploads_dir, s.tmp_dir, s.outbox_dir, s.keys_dir, s.audio_dir):
         d.mkdir(parents=True, exist_ok=True)
     return s
 

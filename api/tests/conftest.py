@@ -13,9 +13,12 @@ os.environ.update({
     "JP_RATE_CHECKS_IP": "1000",
     "JP_RATE_LOGIN_IP": "1000",
     "JP_RATE_APPEALS_IP": "1000",
+    "MODEL_PROFILE": "mock",
+    "MODELS_DIR": os.path.join(_TMP, "models"),
 })
 os.environ.pop("DATABASE_URL", None)
-os.environ.pop("JP_LLM_URL", None)
+for _k in ("JP_LLM_URL", "LLM_URL", "JP_WORKER_MODE"):
+    os.environ.pop(_k, None)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -50,9 +53,21 @@ def run_text(client: TestClient, text: str, **extra) -> dict:
     return d
 
 
-def png_bytes(text: str = "RL-D0142 Saudi Arabia") -> bytes:
+def png_bytes(text: str = "RL-D0142 Saudi Arabia", ocr_text: str | None = None) -> bytes:
+    """A PNG with `text` drawn on it. `ocr_text` is stored in a PNG text chunk that the mock
+    OCR returns (the mock profile has no real OCR)."""
+    from PIL import PngImagePlugin
+
     img = Image.new("RGB", (900, 400), "white")
-    ImageDraw.Draw(img).text((40, 150), text, fill="black")
+    draw = ImageDraw.Draw(img)
+    for i, line in enumerate(text.splitlines() or [""]):
+        draw.text((40, 60 + 28 * i), line, fill="black")
+    for x in range(0, 900, 30):  # a sharp border, so the blur gate passes
+        draw.rectangle((x, 0, x + 14, 14), fill="black")
+        draw.rectangle((x, 386, x + 14, 400), fill="black")
+    info = PngImagePlugin.PngInfo()
+    if ocr_text is not None:
+        info.add_itxt("jp-ocr-text", ocr_text)
     buf = io.BytesIO()
-    img.save(buf, "PNG")
+    img.save(buf, "PNG", pnginfo=info)
     return buf.getvalue()

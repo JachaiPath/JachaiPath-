@@ -47,7 +47,11 @@ def test_evidence_record_is_complete(client):
         assert s["source"]["sourceDate"]
         assert "verified" in s["source"]
     assert ev["ruleVersions"]["licence_snapshot"] >= 1
-    assert ev["modelCalls"][0]["model"] == "sample-fixture"
+    # every model call is logged with model, profile, latency and outcome
+    assert ev["modelCalls"], "the embedding call at least"
+    for c in ev["modelCalls"]:
+        assert c["model"] and c["profile"] == "mock" and c["latencyMs"] >= 0 and c["outcome"]
+    assert ev["engine"]["modelProfile"] == "mock"
 
 
 def test_verified_only_after_ceiling_is_verified(client):

@@ -1,6 +1,6 @@
 """Rule 6: redaction, image deletion, consent and delete-my-data."""
 from app.config import settings
-from app.pipeline.ocr import tesseract_info
+from app.ml.tesseract import tesseract_info
 from app.privacy import redact
 
 from .conftest import png_bytes, run_text
@@ -35,7 +35,7 @@ def test_image_deleted_without_consent(client):
     assert not list(settings.tmp_dir.glob(f"{cid}*"))
     assert not list(settings.uploads_dir.glob(f"{cid}*"))
     assert d["evidence"]["input"]["imageKept"] is False
-    if not tesseract_info()[0]:
+    if settings.model_profile == "mock" or not tesseract_info()[0]:  # mock OCR has no text for this image
         assert "ocr_unavailable" in {m["code"] for m in d["evidence"]["missing"]}
 
 

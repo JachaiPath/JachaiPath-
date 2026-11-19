@@ -1,4 +1,4 @@
-"""Reading text from images and PDFs.
+"""Tesseract 5 (ben+eng) document OCR, plus the PDF text layer and blur score.
 
 - Images: Tesseract with Bangla + English ("ben+eng") when installed. The
   Docker image installs it; on a machine without it, the step reports

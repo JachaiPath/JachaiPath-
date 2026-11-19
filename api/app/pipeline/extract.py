@@ -219,3 +219,83 @@ def extract(text: str, countries: dict[str, Country], licence_rows: list[dict], 
             out.fields["contact_channel"] = Field(ch, 0.8 * q, "keyword")
             break
     return out
+
+
+# ---------------------------------------------------------------- language-model fill
+def _grounded_digits(value: float, asc_text: str) -> bool:
+    digits_only = "".join(ch for ch in asc_text if ch.isdigit())
+    return float(value).is_integer() and str(int(value)) in digits_only
+
+
+def merge_llm(ex: Extraction, found: dict[str, Any], text: str, countries: dict[str, Country],
+              quality: float = 1.0) -> dict[str, str]:
+    """Fill only the fields the patterns missed, and only with values that literally appear in the
+    text (grounding). The model never overrides a pattern match. Returns what happened per field,
+    for the evidence record."""
+    raw = nfc(text)
+    asc = ascii_digits(raw)
+    low = asc.lower()
+    q = max(0.0, min(1.0, quality))
+    report: dict[str, str] = {}
+
+    def take(key: str, f: Field) -> None:
+        if ex.get(key):
+            same = ex.fields[key].value == f.value
+            report[key] = "agrees_with_pattern" if same else "pattern_kept"
+        else:
+            ex.fields[key] = f
+            report[key] = "accepted"
+
+    for key, value in found.items():
+        if value is None:
+            continue
+        if key == "agency_name":
+            v = " ".join(str(value).split())
+            if len(norm(v)) >= 3 and norm(v) in norm(raw):
+                i = low.find(v.lower())
+                take(key, Field(v, 0.7 * q, "llm", _snippet(raw, i, i + len(v)) if i >= 0 else ""))
+            else:
+                report[key] = "not_in_text"
+        elif key == "licence_number":
+            m = LICENCE_RE.search(ascii_digits(str(value)))
+            if m and m.group(2).isdigit() and m.group(2) in asc:
+                take(key, Field(normalise_licence(m.group(1), m.group(2)), 0.7 * q, "llm"))
+            else:
+                report[key] = "not_in_text"
+        elif key == "country":
+            c = countries.get(str(value))
+            if c and any(a in low for a in c.aliases):
+                take(key, Field(c.code, 0.75 * q, "llm", "", c.name))
+            else:
+                report[key] = "not_in_text"
+        elif key == "job":
+            if value in JOBS and _find_any(low, JOBS[value][0]):
+                take(key, Field(value, 0.7 * q, "llm", "", JOBS[value][1]))
+            else:
+                report[key] = "not_in_text"
+        elif key == "fee_bdt":
+            if _grounded_digits(value, asc) and value >= 1000:
+                take(key, Field(float(value), 0.65 * q, "llm"))
+            else:
+                report[key] = "not_in_text"
+        elif key == "salary_amount":
+            cur = str(found.get("salary_currency") or "").upper()
+            if _grounded_digits(value, asc) and any(c.currency == cur for c in countries.values()):
+                take("salary", Field({"amount": float(value), "currency": cur}, 0.65 * q, "llm"))
+            else:
+                report["salary"] = "not_in_text"
+        elif key == "visa_type":
+            words = VISIT_WORDS if value == "visit" else WORK_WORDS
+            if _find_any(low, words):
+                take(key, Field(value, 0.7 * q, "llm"))
+            else:
+                report[key] = "not_in_text"
+    return report
+
+
+def add_contact_phone(ex: Extraction, phone_tails: list[str], phone_hashes: list[str]) -> None:
+    """Phones are found by the redaction regex before anything else sees the text. Only the
+    masked last two digits and the keyed hash are kept, never the number."""
+    if phone_hashes:
+        ex.fields["contact_phone"] = Field({"masked": [f"••{t}" for t in phone_tails], "count": len(phone_hashes)},
+                                           0.95, "pattern+redacted")

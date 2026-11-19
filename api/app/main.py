@@ -18,7 +18,8 @@ from sqlalchemy import select, text
 from .config import settings
 from .db import Base, SessionLocal, engine, install_append_only_guards
 from .models import Check, OtpChallenge, Setting, StaffSession, utcnow
-from .pipeline.ocr import tesseract_info
+from .ml import registry
+from .ml.tesseract import tesseract_info
 from .routers import admin, public, staff, staff_auth
 from .seed import seed_all
 
@@ -74,8 +75,8 @@ async def lifespan(_: FastAPI):
     stop = threading.Event()
     threading.Thread(target=_retention_loop, args=(stop,), daemon=True).start()
     cmd, version, langs = tesseract_info()
-    log.info("JachaiPath API ready (demo=%s, ocr=%s %s, llm=%s)", settings.demo_mode,
-             bool(cmd), "+".join(l for l in langs if l in {"ben", "eng"}), bool(settings.llm_url))
+    log.info("JachaiPath API ready (demo=%s, profile=%s, tesseract=%s %s)", settings.demo_mode,
+             settings.model_profile, bool(cmd), "+".join(l for l in langs if l in {"ben", "eng"}))
     yield
     stop.set()
 
@@ -109,9 +110,14 @@ def health() -> dict:
         db_ok = True
     except Exception:  # noqa: BLE001
         db_ok = False
+    models = registry.health()
+    tasks = models["tasks"]
     return {"status": "ok" if db_ok else "degraded", "db": db_ok, "demoMode": settings.demo_mode,
-            "ocr": {"available": bool(cmd), "version": version, "bangla": "ben" in langs},
-            "llm": {"enabled": bool(settings.llm_url), "model": settings.llm_model}}
+            "profile": settings.model_profile,
+            "ocr": {"available": bool(tasks["doc_ocr"].get("available")), "version": version, "bangla": "ben" in langs},
+            "llm": {"enabled": settings.model_profile != "mock", "model": tasks["extract"].get("model"),
+                    "reachable": bool(tasks["extract"].get("available"))},
+            "models": tasks}
 
 
 app.include_router(public.router)

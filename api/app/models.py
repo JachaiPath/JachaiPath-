@@ -171,6 +171,9 @@ class Check(Base):
     top_signal: Mapped[str | None] = mapped_column(String(64), nullable=True)
     appeal_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     error: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # near-duplicate text linking (scam-network view): vector of the redacted text + the model that made it
+    embedding: Mapped[Any] = mapped_column(JSON, nullable=True)
+    embedding_model: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
 
 class EvidenceRecord(Base):
@@ -185,8 +188,9 @@ class ModelCall(Base):
     __tablename__ = "model_calls"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     check_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
-    kind: Mapped[str] = mapped_column(String(16))  # ocr | llm | pdf
-    model: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(16))  # doc_ocr | image_ocr | extract | stt | tts | embed | classify
+    model: Mapped[str] = mapped_column(String(96))
+    profile: Mapped[str] = mapped_column(String(8), default="")  # gpu | cpu | mock
     version: Mapped[str] = mapped_column(String(64))
     latency_ms: Mapped[int] = mapped_column(Integer)
     outcome: Mapped[str] = mapped_column(String(32))

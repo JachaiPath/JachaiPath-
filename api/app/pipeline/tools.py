@@ -205,9 +205,12 @@ def route_check(text: str, snap: Snapshot) -> StepResult:
 
 
 # ---------------------------------------------------------------- wording
-def wording_signal_score(text: str, snap: Snapshot) -> StepResult:
+def wording_signal_score(text: str, snap: Snapshot, clf: Any = None) -> StepResult:
     """Decision table T: weighted wording patterns. High band = high-risk signal;
-    medium band = a note only. Each pattern group counts once."""
+    medium band = a note only. Each pattern group counts once.
+    T2: the trained wording classifier (`clf`, an ml.base.ClassifierScore) can lift a
+    *medium* band to high, and only when its saved held-out precision cleared the floor
+    (clf.usable). It can never create a signal from a low band on its own."""
     res = StepResult("check_wording")
     hay = norm(text)
     rows = snap.rows.get("text_signals", [])
@@ -221,14 +224,21 @@ def wording_signal_score(text: str, snap: Snapshot) -> StepResult:
             titles.append(row.data["title"])
             matched_rows.append(row)
     band = "high" if score >= thresholds["high"] else "medium" if score >= thresholds["medium"] else "low"
+    lifted = False
+    if (clf is not None and band == "medium" and clf.usable and clf.probability is not None
+            and clf.threshold is not None and clf.probability >= clf.threshold):
+        band, lifted = "high", True
     res.card = {"score": score, "band": band, "thresholds": thresholds, "phrases": phrases,
                 "groups": [{"ruleId": r.row_key, "title": r.data["title"], "weight": r.data["weight"]} for r in matched_rows],
-                "method": "rules"}
+                "method": "rules+classifier" if lifted else "rules",
+                "classifier": None if clf is None or clf.probability is None else {
+                    "probability": clf.probability, "threshold": clf.threshold, "usable": clf.usable,
+                    "heldOut": clf.metrics, "liftedBand": lifted}}
     for r in matched_rows:
         res.use(r)
     if band == "high":
         sig = M.sig_wording(phrases, titles)
-        sig["rule"] = {"table": "text_signals", "ruleId": "T1-high-band", "rowVersion": None}
+        sig["rule"] = {"table": "text_signals", "ruleId": "T2-classifier-lift" if lifted else "T1-high-band", "rowVersion": None}
         sig["source"] = source_ref(matched_rows[0])
         res.signals.append(sig)
         res.outcome = "warning"

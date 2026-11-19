@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE.parent))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
-from app.pipeline.ocr import tesseract_info  # noqa: E402
+from app.ml.tesseract import tesseract_info  # noqa: E402
 from app.pipeline.text import ascii_digits  # noqa: E402
 
 FIELDS = ["licence_number", "country", "fee_bdt"]
