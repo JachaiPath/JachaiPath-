@@ -16,8 +16,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select, text
 
 from .config import settings
-from .db import Base, SessionLocal, engine, install_append_only_guards
+from .db import SessionLocal, engine, migrate
 from .models import Check, OtpChallenge, Setting, StaffSession, utcnow
+from . import jobs
 from .ml import registry
 from .ml.tesseract import tesseract_info
 from .routers import admin, public, staff, staff_auth
@@ -64,8 +65,7 @@ def _retention_loop(stop: threading.Event) -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(engine)
-    install_append_only_guards()
+    migrate()
     db = SessionLocal()
     try:
         seed_all(db)
@@ -110,14 +110,22 @@ def health() -> dict:
         db_ok = True
     except Exception:  # noqa: BLE001
         db_ok = False
-    models = registry.health()
-    tasks = models["tasks"]
+    worker = None
+    if jobs.external():  # models live in the worker: show what it reports
+        hb = jobs.read_heartbeat()
+        worker = {"mode": "external", "alive": bool(hb and hb["alive"]), "lastSeenSeconds": hb and hb["ageSeconds"],
+                  "id": hb and hb.get("worker")}
+        tasks = (hb or {}).get("models", {}).get("tasks") or {t: {"task": t, "available": False, "loaded": False,
+                                                                 "reason": "worker not running"} for t in registry.FACTORIES}
+    else:
+        worker = {"mode": "inline", "alive": True}
+        tasks = registry.health()["tasks"]
     return {"status": "ok" if db_ok else "degraded", "db": db_ok, "demoMode": settings.demo_mode,
             "profile": settings.model_profile,
             "ocr": {"available": bool(tasks["doc_ocr"].get("available")), "version": version, "bangla": "ben" in langs},
             "llm": {"enabled": settings.model_profile != "mock", "model": tasks["extract"].get("model"),
                     "reachable": bool(tasks["extract"].get("available"))},
-            "models": tasks}
+            "worker": worker, "models": tasks}
 
 
 app.include_router(public.router)

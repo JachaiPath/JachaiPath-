@@ -10,8 +10,6 @@ import json
 import logging
 import time
 import traceback
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +34,6 @@ from .verdict import decide
 log = logging.getLogger("jachaipath.pipeline")
 ENGINE_VERSION = "0.2.0"
 STEPS = ["read_image", "find_agency", "check_licence", "check_cost", "check_route", "check_wording"]
-_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="check")
 
 
 def initial_steps() -> list[dict[str, Any]]:
@@ -224,10 +221,11 @@ def run_check(check_id: str, payload: Payload) -> None:
 
 
 def submit(check_id: str, payload: Payload, sync: bool = False) -> None:
-    if sync:
-        run_check(check_id, payload)
-    else:
-        _pool.submit(run_check, check_id, payload)
+    """Queue the check as a job (the worker runs it), or run it here in inline mode."""
+    from .. import jobs
+
+    jobs.run("check", {"kind": payload.kind, "path": str(payload.path) if payload.path else None,
+                       "text": payload.text, "sample_id": payload.sample_id}, ref=check_id, sync=sync)
 
 
 def job_label(job_id: str | None) -> dict | None:
