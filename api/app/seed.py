@@ -63,6 +63,11 @@ def seed_rules(db: Session) -> None:
             if name == "text_signals":
                 data["thresholds"] = doc["thresholds"]
             tables[name].append(_row(name, r["row_key"], data, r))
+    official = settings.data_dir / "rules" / "licence_snapshot.official.json"
+    if not settings.demo_mode and official.exists():  # real agencies only outside demo mode
+        for r in json.loads(official.read_text(encoding="utf-8"))["rows"]:
+            data = {k: v for k, v in r.items() if k not in _SRC_KEYS}
+            tables["licence_snapshot"].append(_row("licence_snapshot", r["row_key"], data, r))
     for c in all_countries().values():
         cfg = c.raw
         if cfg.get("cost_ceiling"):

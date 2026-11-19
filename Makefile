@@ -61,6 +61,10 @@ test-local:
 eval:
 	$(COMPOSE) run --rm -v "$(CURDIR)/docs:/app/docs" -v "$(CURDIR)/data/eval:/app/data/eval:ro" worker python eval/run_eval.py
 
+STT_EVAL_DIR ?= D:/jachaipath-data/fleurs/data/bn_in
+eval-stt:
+	$(COMPOSE) run --rm --no-deps -v "$(CURDIR)/docs:/app/docs" -v "$(STT_EVAL_DIR):/data/stt:ro" worker python eval/stt_eval.py --limit 200
+
 seed:
 	$(COMPOSE) exec api python -m app.seed
 
