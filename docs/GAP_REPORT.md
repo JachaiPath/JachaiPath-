@@ -66,10 +66,10 @@ Audit date: 2026-11-19. Baseline commit `4eacfd1`.
 |---|---|---|
 | 1 | done | `api/app/ml/` (interfaces, registry, catalog); a test fails if code outside it imports a model library |
 | 2 | done | Tesseract adapter + pypdfium2 for scanned PDFs |
-| 3 | done | gpu: Qwen3.5-9B vision (tested on RTX 5070 Ti); cpu: EasyOCR (code done, cpu image not built: disk C: full) |
+| 3 | done | gpu: Qwen3.5-9B vision; cpu: EasyOCR (both tested end to end; docs/EVALUATION_CPU.md) |
 | 4 | done | llama.cpp json_schema + Pydantic + 1 retry + grounding; Qwen3.5-9B tested (~1.4 s) |
 | 5 | done | `contact_phone` (masked tail + keyed hash) |
-| 6 | done | converted to CTranslate2 fp16; runs on the GPU; Bangla accuracy not measured (no licensed test recordings fetched) |
+| 6 | done | CTranslate2 fp16 on the GPU; 17.7% WER on 200 FLEURS bn clips (docs/EVALUATION_STT.md) |
 | 7 | partial | code, cache, audio endpoints and web playback done; **Parler not downloaded: gated, `HF_TOKEN` not set** |
 | 8 | done | Qwen3-Embedding-0.6B (gpu, tested), e5-small (cpu), hashing (mock) |
 | 9 | partial | training script done and tested; **not trained: no real labelled data** |

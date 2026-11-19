@@ -119,7 +119,8 @@ def fetch_easyocr() -> str | None:
     d = catalog.path(catalog.EASYOCR)
     d.mkdir(parents=True, exist_ok=True)
     try:
-        easyocr.Reader(["bn", "en"], gpu=False, model_storage_directory=str(d), download_enabled=True, verbose=False)
+        easyocr.Reader(["bn", "en"], gpu=False, model_storage_directory=str(d), user_network_directory=str(d / "user_network"),
+                       download_enabled=True, verbose=False)
     except Exception as exc:  # noqa: BLE001
         return f"EasyOCR download failed: {type(exc).__name__}: {str(exc)[:200]}"
     return None if not check(catalog.EASYOCR) else f"EasyOCR files still missing: {', '.join(check(catalog.EASYOCR))}"

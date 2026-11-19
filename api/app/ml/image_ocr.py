@@ -108,7 +108,8 @@ class EasyOcrOCR(ImageOCR):
                 import easyocr
 
                 self._reader = easyocr.Reader(["bn", "en"], gpu=False, model_storage_directory=str(self._dir()),
-                                              download_enabled=False, verbose=False)
+                                              download_enabled=False, verbose=False,
+                                              user_network_directory=str(self._dir() / "user_network"))
             self._loaded = True
 
     def read(self, path: Path) -> OcrResult:

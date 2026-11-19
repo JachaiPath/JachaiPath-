@@ -21,8 +21,10 @@ WORKDIR /app/api
 COPY api/requirements.txt api/requirements-postgres.txt api/requirements-ml.txt ./
 
 # PyTorch first, from the index that matches the profile.
-RUN if [ "$PROFILE" = "gpu" ]; then IDX=https://download.pytorch.org/whl/cu128; else IDX=https://download.pytorch.org/whl/cpu; fi \
- && pip install --no-compile --index-url "$IDX" "torch>=2.7"
+# cpu also installs torchvision (needed by EasyOCR) from the same index: PyPI's build doesn't match the CPU torch.
+RUN if [ "$PROFILE" = "gpu" ]; then IDX=https://download.pytorch.org/whl/cu128; EXTRA=""; \
+    else IDX=https://download.pytorch.org/whl/cpu; EXTRA="torchvision"; fi \
+ && pip install --no-compile --index-url "$IDX" "torch>=2.7" $EXTRA
 RUN pip install --no-compile -r requirements-postgres.txt -r requirements-ml.txt \
  && if [ "$PROFILE" = "cpu" ]; then pip install --no-compile "easyocr>=1.7.2" opencv-python-headless; fi
 
@@ -49,5 +51,7 @@ COPY data /app/data
 
 RUN useradd --system --uid 10001 jachaipath && mkdir -p /var/jachaipath /models && chown jachaipath /var/jachaipath /models
 USER jachaipath
+# a system user has no home; libraries that write caches there get /tmp
+ENV HOME=/tmp
 ENV MODEL_PROFILE=${PROFILE} JP_WORKER_MODE=external
 CMD ["python", "-m", "app.worker"]

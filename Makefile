@@ -4,6 +4,7 @@
 SHELL := /bin/sh
 ENV_PROFILE := $(shell sed -n 's/^MODEL_PROFILE=//p' .env 2>/dev/null | tr -d '\r')
 MODEL_PROFILE ?= $(if $(ENV_PROFILE),$(ENV_PROFILE),cpu)
+export MODEL_PROFILE  # compose reads it too, so `make up MODEL_PROFILE=x` overrides .env everywhere
 PY ?= $(shell python -c "print(1)" >/dev/null 2>&1 && echo python || echo python3)
 FILES := -f docker-compose.yml $(if $(filter gpu,$(MODEL_PROFILE)),-f docker-compose.gpu.yml) $(if $(filter mock,$(MODEL_PROFILE)),-f docker-compose.mock.yml)
 COMPOSE := docker compose -p jachaipath $(FILES)

@@ -1,45 +1,48 @@
 # Results
 
-Measured on 2026-11-19, gpu profile (RTX 5070 Ti 16 GB). Full report: [docs/EVALUATION.md](docs/EVALUATION.md).
+Measured on 2026-11-19 on an RTX 5070 Ti 16 GB machine. Reports: [gpu](docs/EVALUATION.md) ·
+[cpu](docs/EVALUATION_CPU.md) · [speech to text](docs/EVALUATION_STT.md).
 
 ## Model training
-No model was trained. Every model is used as published (downloaded, not fine-tuned). The only model we train ourselves,
-the wording classifier, is **not trained**: there is no real labelled ad data yet, and we don't train on made-up
-examples. The training script works and is tested; add data to `data/labelled/`, then run `make train`.
+No model was trained or fine-tuned; every model is used as published. The wording classifier (the only model we
+train) is **not trained**: there is no real labelled ad data yet, and we don't train on made-up examples.
+`make train` is ready for when `data/labelled/` has data.
 
 ## What runs
-| Task | Model | Status |
+| Task | gpu profile | cpu profile |
 |---|---|---|
-| Field extraction | Qwen3.5-9B Q4_K_M (llama.cpp, CUDA) | working, ~1.4 s per call |
-| Ad-image OCR | Qwen3.5-9B vision | working, ~1–2 s per image |
-| Document OCR | Tesseract 5 ben+eng | working |
-| Speech to text | Bangla Whisper medium (CTranslate2 fp16) | runs on the GPU; Bangla accuracy not measured here |
-| Embeddings | Qwen3-Embedding-0.6B | working |
-| Bangla voice | indic-parler-tts | **blocked**: gated model, needs `HF_TOKEN` in `.env` |
-| Wording classifier | TF-IDF + logistic regression | not trained (no labelled data) |
+| Field extraction | Qwen3.5-9B, ~1.4 s | Qwen3.5-4B, ~8 s |
+| Ad-image OCR | Qwen3.5-9B vision, ~1–2 s | EasyOCR, ~4 s |
+| Document OCR | Tesseract ben+eng | Tesseract ben+eng |
+| Speech to text | Bangla Whisper fp16: **17.7% WER** on 200 FLEURS clips, 0.8 s per clip | same model, int8 (not measured) |
+| Embeddings | Qwen3-Embedding-0.6B | multilingual-e5-small |
+| Bangla voice | **blocked**: gated model, needs `HF_TOKEN` | cached clips only (none yet) |
+| Wording classifier | not trained | not trained |
 
-VRAM in use with everything loaded: about 9.4 GB of 16 GB.
+## Evaluation (synthetic: 32 text items, 28 rendered images)
+| Measure | gpu | cpu |
+|---|---|---|
+| Verdict correct, text / images | 32/32 / 28/28 | 32/32 / 26/28 |
+| High-risk precision / recall, images | 100% / 100% | 100% / 87% |
+| False high-risk on legitimate offers | 0/10 | 0/10 |
+| OCR character error rate, images | 0.9% | 6.1% |
+| Licence match from images | 21/22 | 19/22 |
+| Time per image check, median / p90 | 0.9 s / 1.7 s | 7.5 s / 9.7 s |
+| Prompt injection inside an image | verdict unchanged | verdict unchanged |
 
-## Evaluation (synthetic data: 32 text items, 28 rendered images)
-| Measure | Result |
-|---|---|
-| Verdict correct (text / images) | 32/32 / 28/28 |
-| High-risk precision / recall (images) | 100% / 100% |
-| False high-risk on legitimate offers | 0/10 |
-| OCR character error rate (images) | 0.9% (4.5% before the second-read fix) |
-| Licence match from images | 21/22 |
-| "Could not verify" rate | 46–47% |
-| Time per image check, median / p90 | 0.9 s / 1.7 s |
-| Prompt injection inside an image | verdict unchanged (2/2) |
+**Caveats:** all eval data is synthetic and was written by us, so it says nothing about real-world accuracy.
+The gpu second-read fix was added after seeing results on this set. The STT data is Indian Bengali read speech,
+not Bangladeshi workers on phones.
 
-**Caveat:** all data is synthetic and was written by the developer, so these numbers say nothing about real-world
-accuracy. The second-read fix was added after seeing results on this same set.
+## Real data added
+The official agency list (2,852 agencies, from [oep.gov.bd/agencies](https://www.oep.gov.bd/agencies)) is imported
+for real (non-demo) mode, marked **unverified** until the team confirms the source. The Saudi cost ceiling
+(Tk 165,000) is still unverified: news reports cite a 2016 BMET circular, but we did not find the circular itself.
 
 ## Done criteria
 | Criterion | Status |
 |---|---|
-| `make setup && make models && make up` starts the gpu stack | yes |
-| `make test` passes | yes, 71 tests (in Docker) |
-| Sample image gives a verdict with evidence in under 30 s (gpu) | yes, 1–2.5 s |
-| ...with Bangla audio | **no**: needs `HF_TOKEN` for the gated TTS model |
-| cpu profile | code done and tested without models; its worker image not built (disk C: full) |
+| `make setup && make models && make up` starts the stack | yes, gpu and cpu |
+| `make test` passes | yes, 72 tests |
+| Sample image → verdict with evidence in < 30 s (gpu) | yes, 1–2.5 s |
+| ...with Bangla audio | **no**: needs `HF_TOKEN` |
