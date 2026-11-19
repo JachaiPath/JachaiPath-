@@ -19,9 +19,9 @@ export default async function HomePage() {
 
   return (
     <div className="container-app py-8 md:py-14">
-      <div className="grid gap-10 md:grid-cols-[1.15fr_1fr] md:items-start md:gap-14">
-        <section aria-labelledby="promise">
-          <h1 id="promise" className="text-display">
+      <div className="grid overflow-hidden rounded-2xl border border-primary/20 bg-card md:grid-cols-[1.35fr_1fr]">
+        <section aria-labelledby="promise" className="border-t-4 border-primary px-5 py-8 md:px-10 md:py-12">
+          <h1 id="promise" className="max-w-[19ch] text-display text-balance">
             {t.home.promise}
           </h1>
           <p className="mt-3 text-body-lg text-muted-foreground">{t.home.sub}</p>
@@ -42,7 +42,7 @@ export default async function HomePage() {
           </p>
         </section>
 
-        <section aria-labelledby="trust-title" className="rounded-xl border bg-card p-5 elev-1 md:p-6">
+        <section aria-labelledby="trust-title" className="border-t bg-primary-soft/60 p-5 md:border-t-0 md:border-l md:p-9">
           <h2 id="trust-title" className="text-h3 text-muted-foreground">
             {t.home.trustTitle}
           </h2>

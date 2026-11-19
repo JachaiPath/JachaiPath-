@@ -10,6 +10,7 @@ pool inside the API process.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -20,6 +21,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any, Callable
 
+from filelock import FileLock, Timeout
 from sqlalchemy import select, update
 
 from .config import settings
@@ -32,6 +34,19 @@ STALE_AFTER = timedelta(minutes=10)
 MAX_ATTEMPTS = 2
 HEARTBEAT = "worker-heartbeat.json"
 _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="job")
+
+
+def work_lock(kind: str, key: str | int, timeout: float = -1) -> FileLock:
+    # Bounded lock files on the same shared volume as the job inputs. The OS
+    # releases a lock if its owner dies, including during a long model call.
+    slot = hashlib.sha256(str(key).encode()).hexdigest()[:3]
+    return FileLock(settings.var_dir / f"{kind}-{slot}.lock", timeout=timeout)
+
+
+def _recording_cleanup(job: Job) -> None:
+    path = (job.payload or {}).get("path")
+    if path and job.kind == "stt":
+        Path(path).unlink(missing_ok=True)
 
 
 def handler(kind: str):
@@ -47,14 +62,11 @@ def external() -> bool:
 
 # ---------------------------------------------------------------- API side
 def enqueue(kind: str, payload: dict[str, Any], ref: str | None = None) -> int:
-    db = SessionLocal()
-    try:
+    with SessionLocal() as db:
         job = Job(kind=kind, ref=ref, payload=payload, status="queued")
         db.add(job)
         db.commit()
         return job.id
-    finally:
-        db.close()
 
 
 def wait(job_id: int, timeout_s: float) -> Job | None:
@@ -64,6 +76,10 @@ def wait(job_id: int, timeout_s: float) -> Job | None:
         try:
             job = db.get(Job, job_id)
             if job and job.status in ("done", "failed"):
+                db.expunge(job)
+                if job.kind == "stt":
+                    db.execute(update(Job).where(Job.id == job.id).values(result=None))
+                    db.commit()
                 return job
         finally:
             db.close()
@@ -76,12 +92,26 @@ def run(kind: str, payload: dict[str, Any], ref: str | None = None, *, sync: boo
         wait_s: float | None = None) -> Job | None:
     """Queue a job (external mode) or run it here (inline). With `wait_s`, block for the result.
     `sync=True` forces inline + synchronous (tests)."""
-    if external() and not sync:
-        jid = enqueue(kind, payload, ref)
-        return wait(jid, wait_s) if wait_s else None
+    if kind == "stt" and wait_s:
+        payload = {**payload, "deadline": time.time() + wait_s}
     jid = enqueue(kind, payload, ref)
+    return dispatch(jid, kind, payload, sync=sync, wait_s=wait_s)
+
+
+def dispatch(jid: int, kind: str, payload: dict, *, sync: bool = False, wait_s: float | None = None):
+    if external() and not sync:
+        result = wait(jid, wait_s) if wait_s else None
+        if kind == "stt" and wait_s and result is None:
+            with SessionLocal() as db:
+                # Atomic cancellation competes with the worker's queue claim.
+                cancelled = db.execute(update(Job).where(Job.id == jid, Job.status == "queued").values(
+                    status="failed", payload={}, error="RequestExpired", finished_at=utcnow())).rowcount
+                db.commit()
+                if cancelled:
+                    Path(payload["path"]).unlink(missing_ok=True)
+        return result
     if sync or wait_s:
-        return execute(jid)
+        return execute(jid, inline_result=True)
     _pool.submit(execute, jid)
     return None
 
@@ -111,52 +141,74 @@ def claim(worker_id: str) -> int | None:
         db.close()
 
 
-def execute(job_id: int) -> Job | None:
-    """Run one job by id (marks it running if it is still queued). Never raises."""
-    db = SessionLocal()
-    try:
+def execute(job_id: int, *, inline_result: bool = False) -> Job | None:
+    with SessionLocal() as db:
         job = db.get(Job, job_id)
         if job is None:
             return None
-        if job.status == "queued":
-            job.status, job.started_at, job.attempts = "running", utcnow(), job.attempts + 1
-            job.worker = job.worker or f"inline:{os.getpid()}"
+        with work_lock(job.kind, job.ref or job.id):
+            # Deletion, stale recovery or another executor may have won first.
+            db.rollback()
+            job = db.get(Job, job_id, populate_existing=True)
+            if job is None or job.status in ("done", "failed"):
+                return job
+            if job.status == "queued":
+                job.status, job.started_at, job.attempts = "running", utcnow(), job.attempts + 1
+                job.worker = f"inline:{os.getpid()}"
+                db.commit()
+            deadline = (job.payload or {}).get("deadline")
+            result = None
+            try:
+                if deadline and time.time() >= deadline:
+                    raise TimeoutError("request expired")
+                result = HANDLERS[job.kind](job)
+                job.status = "done"
+                if not inline_result and (not deadline or time.time() < deadline):
+                    job.result = result
+            except Exception as exc:  # never persist input from exception messages
+                log.error("job %s (%s) failed: %s", job.id, job.kind, type(exc).__name__)
+                job.status, job.error = "failed", type(exc).__name__
+            finally:
+                _recording_cleanup(job)
+            job.payload = {}
+            job.finished_at = utcnow()
             db.commit()
-        fn = HANDLERS.get(job.kind)
-        try:
-            if fn is None:
-                raise RuntimeError(f"no handler for job kind {job.kind!r}")
-            result = fn(job)
-            job.status, job.result = "done", result
-        except Exception as exc:  # noqa: BLE001 - a job failure is recorded, never fatal
-            log.exception("job %s (%s) failed", job.id, job.kind)
-            job.status, job.error = "failed", f"{type(exc).__name__}: {exc}"[:300]
-        job.finished_at = utcnow()
-        db.commit()
-        return job
-    finally:
-        db.close()
+            db.expunge(job)
+            if inline_result:
+                job.result = result
+            return job
 
 
 def requeue_stale() -> int:
-    """Jobs left 'running' by a worker that died: queue again once, then fail."""
-    db = SessionLocal()
+    cutoff = utcnow() - STALE_AFTER
     n = 0
-    try:
-        cutoff = utcnow() - STALE_AFTER
-        for job in db.scalars(select(Job).where(Job.status == "running", Job.started_at < cutoff)):
-            if job.attempts < MAX_ATTEMPTS:
-                job.status, job.worker = "queued", None
-            else:
-                job.status, job.error, job.finished_at = "failed", "worker stopped during the job", utcnow()
-                if job.kind == "check" and job.ref:
-                    check = db.get(Check, job.ref)
-                    if check and check.status != "done":
-                        check.status, check.error = "failed", "WorkerStopped"
-            n += 1
-        db.commit()
-    finally:
-        db.close()
+    with SessionLocal() as db:
+        stale = list(db.execute(select(Job.id, Job.kind, Job.ref).where(
+            Job.status == "running", Job.started_at < cutoff)))
+        db.rollback()
+        for jid, kind, ref in stale:
+            try:
+                with work_lock(kind, ref or jid, timeout=0):
+                    job = db.scalar(select(Job).where(Job.id == jid, Job.status == "running",
+                                                      Job.started_at < cutoff).with_for_update())
+                    if not job:
+                        db.rollback()
+                        continue
+                    check = db.get(Check, ref) if kind == "check" and ref else None
+                    if check and check.status == "done":
+                        job.status, job.finished_at, job.payload = "done", utcnow(), {}
+                    elif job.attempts < MAX_ATTEMPTS and kind != "stt":
+                        job.status, job.worker = "queued", None
+                    else:
+                        _recording_cleanup(job)
+                        job.status, job.error, job.finished_at = "failed", "WorkerStopped", utcnow()
+                        job.payload = {}
+                        if check:
+                            check.status, check.error = "failed", "WorkerStopped"
+                    db.commit()
+                    n += 1
+            except Timeout:
+                continue  # A live worker is still handling this job.
     return n
 
 

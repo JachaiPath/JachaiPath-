@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import logging
 import time
-import traceback
 from pathlib import Path
 from typing import Any
 
@@ -90,6 +89,8 @@ def run_check(check_id: str, payload: Payload) -> None:
     check = db.get(Check, check_id)
     calls: list[dict] = []
     try:
+        if check is None or check.status == "done":
+            return
         check.status = "running"
         db.commit()
         countries = all_countries()
@@ -223,24 +224,38 @@ def run_check(check_id: str, payload: Payload) -> None:
         check.status = "done"
         db.commit()
     except Exception as exc:  # noqa: BLE001 - a failed check must never leave an image behind
-        log.error("check %s failed: %s\n%s", check_id, exc, traceback.format_exc())
+        log.error("check %s failed: %s", check_id, type(exc).__name__)
         db.rollback()
+        if payload.path:
+            payload.path.unlink(missing_ok=True)
+        for suffix in (".jpg", ".pdf"):
+            (settings.uploads_dir / f"{check_id}{suffix}").unlink(missing_ok=True)
         check = db.get(Check, check_id)
         if check:
             check.status, check.error = "failed", type(exc).__name__
             db.commit()
-        if payload.path:
-            payload.path.unlink(missing_ok=True)
+        raise
     finally:
         db.close()
 
 
-def submit(check_id: str, payload: Payload, sync: bool = False) -> None:
+def submit(db, check_id: str, payload: Payload, sync: bool = False) -> None:
     """Queue the check as a job (the worker runs it), or run it here in inline mode."""
     from .. import jobs
 
-    jobs.run("check", {"kind": payload.kind, "path": str(payload.path) if payload.path else None,
-                       "text": payload.text, "sample_id": payload.sample_id}, ref=check_id, sync=sync)
+    from ..models import Job
+
+    data = {"kind": payload.kind, "path": str(payload.path) if payload.path else None,
+            "text": payload.text, "sample_id": payload.sample_id}
+    job = Job(kind="check", ref=check_id, payload=data, status="queued")
+    db.add(job)
+    try:
+        db.commit()  # Publish the check and the claimable job together.
+    except Exception:
+        if payload.path:
+            payload.path.unlink(missing_ok=True)
+        raise
+    jobs.dispatch(job.id, "check", data, sync=sync)
 
 
 def job_label(job_id: str | None) -> dict | None:

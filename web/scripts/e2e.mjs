@@ -11,7 +11,7 @@ const check = (name, ok, extra = "") => {
   results.push(`${ok ? "✓" : "✖"} ${name}${extra ? ` (${extra})` : ""}`)
   if (!ok) console.error("FAILED:", name, extra)
 }
-const browser = await chromium.launch({ channel: "msedge" })
+const browser = await chromium.launch({ channel: "msedge", args: ["--use-fake-device-for-media-stream"] })
 
 async function step(name, fn) {
   try {
@@ -74,10 +74,38 @@ await step("blurry sample", async () => {
   check("blurry photo → Could not verify + what to do", await page.getByText("ছবিটি ঝাপসা, লেখা পড়া যায়নি").isVisible())
 })
 
+await step("offline result", async () => {
+  await page.goto(checkUrl, { waitUntil: "networkidle" })
+  await page.evaluate(async () => {
+    await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Offline shell did not install")), 15000))])
+    if (!navigator.serviceWorker.controller) {
+      await new Promise(resolve => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true }))
+    }
+  })
+  await worker.setOffline(true)
+  try {
+    await page.reload({ waitUntil: "domcontentloaded" })
+    await page.getByRole("heading", { name: "উচ্চ ঝুঁকির লক্ষণ" }).waitFor({ timeout: 10000 })
+    check("saved result opens offline without caching its private URL", await page.evaluate(async () =>
+      !(await caches.match(location.href))))
+  } finally {
+    await worker.setOffline(false)
+  }
+})
+
 await step("delete my data", async () => {
   await page.goto(checkUrl, { waitUntil: "domcontentloaded" })
   await page.getByRole("button", { name: "আমার তথ্য মুছে দিন" }).click()
-  await page.getByRole("button", { name: "হ্যাঁ, মুছে দিন" }).click()
+  const deletionPath = "**/api/v1/checks/" + checkUrl.split("/").pop()
+  await page.route(deletionPath, (route) => route.request().method() === "DELETE"
+    ? route.fulfill({ status: 503, body: "{}" }) : route.continue())
+  const confirm = page.getByRole("button", { name: "হ্যাঁ, মুছে দিন" })
+  await confirm.click()
+  await page.getByRole("dialog").getByRole("alert").waitFor()
+  check("failed deletion retains the result and allows retry", await confirm.isEnabled() && page.url() === checkUrl)
+  await page.unroute(deletionPath)
+  await confirm.click()
   await page.waitForURL(/\/bn$/, { timeout: 10000 })
   const r = await page.request.get(`${base}/api/v1/checks/${checkUrl.split("/").pop()}`)
   check("deleted check is gone (404)", r.status() === 404)
@@ -86,6 +114,20 @@ await step("delete my data", async () => {
 await step("coach", async () => {
   await page.goto(`${base}/bn/coach/electrician`, { waitUntil: "domcontentloaded" })
   await page.getByText("প্রশ্ন ১ / ১০").waitFor({ timeout: 15000 })
+  await worker.grantPermissions(["microphone"])
+  await page.getByRole("button", { name: "বলে উত্তর দিন" }).click()
+  await page.getByRole("button", { name: "রেকর্ড শুরু করুন" }).click()
+  const stop = page.getByRole("button", { name: "থামান", exact: true })
+  await stop.waitFor()
+  await page.waitForTimeout(350) // capture a short clip from Chromium's test microphone
+  await stop.click()
+  const answerPath = "**/api/v1/coach/trades/electrician/questions/el-01/answer"
+  await page.route(answerPath, route => route.fulfill({ json: { chosen: 0, answer: 0, correct: true,
+    transcript: "পরীক্ষার উত্তর", understood: true } }))
+  await page.getByRole("button", { name: "লেখা তৈরি করুন" }).click()
+  await page.getByText(/পরীক্ষার উত্তর/).waitFor()
+  check("spoken transcript requires confirmation before scoring", await page.getByRole("button", { name: /বিদ্যুৎ বন্ধ/ }).isEnabled())
+  await page.unroute(answerPath)
   await page.getByRole("button", { name: /বিদ্যুৎ বন্ধ করে নিশ্চিত হবেন/ }).click()
   check("coach gives instant feedback", await page.getByText("সঠিক উত্তর!").isVisible())
 })
@@ -150,6 +192,17 @@ await step("officer", async () => {
   check("officer blocked from admin API (403)", r.status() === 403)
 })
 
+await step("staff navigation stays out of the offline cache", async () => {
+  await staff.setOffline(true)
+  try {
+    await sp.reload({ waitUntil: "domcontentloaded" })
+    check("signed-in page is excluded from offline cache", await sp.evaluate(async () =>
+      !(await caches.match(location.href)) && !document.querySelector("textarea")))
+  } finally {
+    await staff.setOffline(false)
+  }
+})
+
 await step("reviewer", async () => {
   await signInAs("Reviewer")
   await sp.goto(`${base}/en/officer/appeals`, { waitUntil: "domcontentloaded" })
@@ -165,11 +218,13 @@ await step("data admin", async () => {
   await signInAs("Data Admin")
   await sp.goto(`${base}/en/admin/rules`, { waitUntil: "domcontentloaded" })
   await sp.getByText("Legal cost limits").first().waitFor({ timeout: 10000 })
-  await sp.getByRole("button", { name: "Edit" }).first().click()
+  const firstRow = sp.locator("li").filter({ has: sp.getByRole("button", { name: "Edit" }) }).first()
+  const version = Number((await firstRow.getByText(/^v\d+$/).textContent()).slice(1))
+  await firstRow.getByRole("button", { name: "Edit" }).click()
   await sp.fill("#cn", "E2E test: no data change, new version")
   await sp.getByRole("button", { name: "Save" }).click()
   await sp.getByText("Saved").first().waitFor({ timeout: 10000 })
-  await sp.getByText("v2", { exact: true }).first().waitFor({ timeout: 10000 })
+  await firstRow.getByText(`v${version + 1}`, { exact: true }).waitFor({ timeout: 10000 })
   check("data admin edits a rule row (new version)", true)
 })
 

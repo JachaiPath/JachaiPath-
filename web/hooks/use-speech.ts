@@ -10,6 +10,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
  * `play` resolves false only when neither is available; the UI then says so.
  */
 export function useSpeech(lang: "bn" | "en") {
+  const [loading, setLoading] = useState(false)
+  const cancelAudio = useRef<() => void>(() => {})
   const [speaking, setSpeaking] = useState(false)
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null | undefined>(undefined)
   const utter = useRef<SpeechSynthesisUtterance | null>(null)
@@ -38,7 +40,11 @@ export function useSpeech(lang: "bn" | "en") {
     }
   }, [lang])
 
+  useEffect(() => () => cancelAudio.current(), [lang])
+
   const stop = useCallback(() => {
+    cancelAudio.current()
+    setLoading(false)
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel()
     audio.current?.pause()
     audio.current = null
@@ -69,27 +75,46 @@ export function useSpeech(lang: "bn" | "en") {
         stop()
         const a = new Audio(url)
         audio.current = a
-        let settled = false
+        let pending = true
+        setLoading(true)
+        const dispose = () => {
+          clearTimeout(timer)
+          a.onerror = null
+          a.onended = null
+          a.pause()
+          a.removeAttribute("src")
+          a.load()
+          audio.current = null
+          cancelAudio.current = () => {}
+        }
         const fallback = () => {
-          if (settled) return
-          settled = true
-          if (audio.current === a) audio.current = null
+          if (audio.current !== a) return
+          dispose()
+          setLoading(false)
           setSpeaking(false)
           resolve(speak(text))
         }
-        a.onended = () => setSpeaking(false)
+        const timer = setTimeout(fallback, 8000)
+        cancelAudio.current = () => {
+          dispose()
+          if (pending) resolve(true) // Cancellation was intentional.
+        }
         a.onerror = fallback
-        a.play().then(
-          () => {
-            settled = true
-            setSpeaking(true)
-            resolve(true)
-          },
-          fallback
-        )
+        a.onended = () => {
+          dispose()
+          setSpeaking(false)
+        }
+        a.play().then(() => {
+          if (audio.current !== a) return
+          clearTimeout(timer)
+          pending = false
+          setLoading(false)
+          setSpeaking(true)
+          resolve(true)
+        }, fallback)
       }),
     [speak, stop]
   )
 
-  return { speak, play, stop, speaking, supported: voice !== null, ready: voice !== undefined }
+  return { speak, play, stop, speaking: speaking || loading, loading, supported: voice !== null, ready: voice !== undefined }
 }

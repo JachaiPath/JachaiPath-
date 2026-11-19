@@ -1,0 +1,21 @@
+{
+  "base_val_loss": 1.3364,
+  "epochs": [
+    {
+      "epoch": 1,
+      "val_loss": 0.9933
+    }
+  ],
+  "best_val_loss": 0.9933,
+  "train_clips": 3993,
+  "val_clips": 40,
+  "test_clips": 40,
+  "lr": 1e-05,
+  "batch": 2,
+  "minutes": 3.6,
+  "data": "bengaliAI/Ben-10 ec1613b, stratified 30% training sample, CC0",
+  "seed": 20261119,
+  "selected_before_token_filter": 4002,
+  "base_model": "OmiKhan/bangla-asr-whisper-medium",
+  "frozen": "all except final decoder layer"
+}

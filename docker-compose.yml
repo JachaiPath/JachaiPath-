@@ -18,6 +18,7 @@ x-app-env: &app-env
   LLM_URL: http://llm:8080
   LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-90}
   TTS_VOICE: ${TTS_VOICE:-}
+  STT_MODEL: ${STT_MODEL:-base}
   CLASSIFIER_MIN_PRECISION: ${CLASSIFIER_MIN_PRECISION:-0.9}
   CLUSTER_EMBED_MIN: ${CLUSTER_EMBED_MIN:-0.92}
   CLUSTER_NGRAM_MIN: ${CLUSTER_NGRAM_MIN:-0.6}
@@ -75,6 +76,12 @@ services:
       dockerfile: api/Dockerfile.worker
       args:
         PROFILE: cpu
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.jobs import read_heartbeat; import sys; sys.exit(0 if (read_heartbeat() or {}).get('alive') else 1)"]
+      interval: 30s
+      timeout: 8s
+      start_period: 180s
+      retries: 3
     image: jachaipath-worker:cpu
     environment:
       <<: *app-env

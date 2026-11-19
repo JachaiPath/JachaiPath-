@@ -40,6 +40,18 @@ function write(key: string, value: unknown): void {
 export const hasConsent = () => read<boolean>(CONSENT) === true
 export const giveConsent = () => write(CONSENT, true)
 
+const tokenKey = (id: string) => `jp:delete:${id}`
+const sessionTokens = new Map<string, string>()
+export function rememberOwner(id: string, token: string) {
+  sessionTokens.set(id, token)
+  write(tokenKey(id), token)
+}
+export const ownerToken = (id: string) => sessionTokens.get(id) ?? read<string>(tokenKey(id)) ?? undefined
+
+export function forgetPreview(id: string) {
+  try { localStorage.removeItem(PREVIEW(id)) } catch {}
+}
+
 export const savePreview = (id: string, p: Preview) => write(PREVIEW(id), p)
 export const loadPreview = (id: string) => read<Preview>(PREVIEW(id))
 
@@ -58,6 +70,8 @@ export function cacheResult(status: CheckStatus): void {
 export const cachedResult = (id: string) => (read<CheckStatus[]>(RESULTS) ?? []).find((s) => s.id === id) ?? null
 
 export function forgetCheck(id: string): void {
+  sessionTokens.delete(id)
+  try { localStorage.removeItem(tokenKey(id)) } catch {}
   write(RESULTS, (read<CheckStatus[]>(RESULTS) ?? []).filter((s) => s.id !== id))
   try {
     localStorage.removeItem(PREVIEW(id))

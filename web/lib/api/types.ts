@@ -188,6 +188,7 @@ export interface EvidenceRecord {
 }
 
 export interface CheckStatus {
+  requiresDeleteToken?: boolean
   id: string
   status: "queued" | "running" | "done" | "failed"
   steps: CheckStep[]
@@ -242,6 +243,16 @@ export interface CoachQuestion {
   answer: number
   explain: Localized
 }
+export interface CoachAnswer {
+  questionId: string
+  chosen: number | null
+  answer: number
+  correct: boolean | null
+  transcript: string | null
+  understood: boolean
+  explain: Localized
+}
+
 export interface CoachTradeSummary {
   id: string
   name: Localized

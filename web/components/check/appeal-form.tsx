@@ -95,15 +95,16 @@ export function AppealForm({ params }: { params: Promise<{ id: string }> }) {
         </form>
       )}
 
-      <AppealLookup initial={code ?? ""} />
+      <AppealLookup key={code ?? ""} initial={code ?? ""} />
     </div>
   )
 }
 
 function AppealLookup({ initial }: { initial: string }) {
   const t = useSection("check").appeal
+  const { t: common } = useI18n()
   const [code, setCode] = useState(initial)
-  const [result, setResult] = useState<AppealStatus | null | "missing">(null)
+  const [result, setResult] = useState<AppealStatus | null | "missing" | "error">(null)
   const [busy, setBusy] = useState(false)
   return (
     <section aria-labelledby="lookup-title" className="rounded-xl border bg-card p-4 md:p-5">
@@ -118,8 +119,8 @@ function AppealLookup({ initial }: { initial: string }) {
           setBusy(true)
           try {
             setResult(await api.getAppeal(code.trim()))
-          } catch {
-            setResult("missing")
+          } catch (error) {
+            setResult(isApiError(error) && error.code === "not_found" ? "missing" : "error")
           } finally {
             setBusy(false)
           }
@@ -136,7 +137,8 @@ function AppealLookup({ initial }: { initial: string }) {
       </form>
       <div role="status" aria-live="polite">
         {result === "missing" && <p className="mt-3 text-body">{t.notFound}</p>}
-        {result && result !== "missing" && (
+        {result === "error" && <p role="alert">{common.states.errorBody}</p>}
+        {result && typeof result === "object" && (
           <div className="mt-3 rounded-md bg-surface-2 p-3">
             <p className="text-body font-semibold">{t.status[result.status]}</p>
             {result.decisionNote && (

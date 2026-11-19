@@ -77,7 +77,7 @@ const en: Dictionary = {
   },
   home: {
     promise: "Check a job offer before you pay anyone",
-    sub: "Send a photo of the ad or offer letter. Read and hear the result in Bangla.",
+    sub: "Upload a photo or PDF, or paste the offer text. See what the licence, fee and travel terms tell you.",
     cta: "Check an offer",
     trustTitle: "Your safety",
     trust: {
@@ -86,8 +86,8 @@ const en: Dictionary = {
         body: "Checking costs nothing, and it never will.",
       },
       identity: {
-        title: "We don't keep who you are",
-        body: "Your name, phone number and passport number are never stored.",
+        title: "No account needed",
+        body: "You can check an offer without signing in. Cover personal details before uploading.",
       },
       photo: {
         title: "Your photo is deleted",

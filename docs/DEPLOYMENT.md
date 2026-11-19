@@ -5,18 +5,27 @@
 |---|---|---|---|
 | `web` | `web/Dockerfile` (Next.js standalone, Node 22) | 3000 (public) | stateless |
 | `api` | `api/Dockerfile` (Python 3.12, FastAPI, Tesseract `ben`+`eng`) | 8000 (internal only) | `/var/jachaipath`: kept images, outbox, issuer key, local secret |
+| `worker` | API image in mock mode, model worker in CPU/GPU modes | internal | shares `api-var` with the API |
+| `llm` | llama.cpp in CPU/GPU modes | 8080 (internal only) | reads the model directory |
 | `db` | `postgres:16-alpine` | 5432 (internal only) | `db-data` volume |
 
 The browser only talks to `web`. `web` proxies `/api/*` to `api` (set at build time with `API_INTERNAL_URL`), so cookies stay first-party.
 
-## Run it anywhere with Docker
-```bash
-cp .env.example .env          # set JP_SECRET_KEY and POSTGRES_PASSWORD
-docker compose up --build -d
-docker compose ps             # all three healthy
-open http://localhost:3000
+## Local event demo on Windows
+
+Run these PowerShell commands from the repository root with Docker Desktop running. Use a fresh checkout or select a unique Compose project name and a free web port when running a second demo. This example defaults to port 3000. The first command generates missing secrets and preserves existing settings.
+
+```powershell
+python scripts/setup_env.py
+docker compose -f docker-compose.yml -f docker-compose.mock.yml up --build -d --wait
+curl.exe -fsS http://localhost:3000/api/ready
 ```
-Tested on Docker Desktop 29.8 (Windows): the stack builds, reaches healthy, passes the 30-check end-to-end test, and enforces the append-only audit trigger in PostgreSQL.
+
+Open [/bn](http://localhost:3000/bn) or [/en](http://localhost:3000/en). Choose the Malaysia sample, grant consent, open its evidence, prepare a complaint, file an appeal, then delete the result from the submitting browser. The mock profile uses deterministic model fixtures. The API, database, worker and browser flows still run locally.
+
+## CPU and GPU profiles
+
+Use the matching profile and model directory in `.env`. Prepare the models using the project’s [model setup instructions](../README.md) before starting the worker. CPU uses `docker compose up --build -d`. GPU uses `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build -d` on a supported NVIDIA Docker host. Check `/api/ready` and inspect `/api/health` for optional model availability.
 
 ## A low-cost cloud host
 Any small VM with Docker works: 2 vCPU and 4 GB RAM are enough for the API with OCR (an estimate, not load-tested).
@@ -55,8 +64,8 @@ Back up `api-var` too: it holds the credential issuer key, without which issued 
 ## Rollback
 1. Tag images per release: `docker compose build && docker tag jachaipath-api jachaipath-api:<release>`. Do the same for web.
 2. To roll back, point `docker-compose.yml` at the previous tags, then `docker compose up -d`.
-3. The schema is created at start-up and only ever *adds* tables, so an older API runs against a newer database.
-4. Before any change that alters columns, add Alembic migrations (not done yet) and take a backup first.
+3. The API applies Alembic migrations at startup. Migration 0003 adds the nullable deletion-token hash so historical checks remain readable.
+4. Take a database and API-volume snapshot before a release, including signing keys. Verify restoration in an isolated database before rolling back migrated production data.
 
 ## Evaluation inside the container (includes real OCR)
 ```bash

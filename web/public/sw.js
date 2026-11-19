@@ -8,7 +8,7 @@
  * - API calls are never cached here; saved verdicts live in the app's own
  *   on-device storage so they can be shown offline without identity data.
  */
-const VERSION = "jp-v1"
+const VERSION = "jp-v2"
 const SHELL = `${VERSION}-shell`
 const PAGES = `${VERSION}-pages`
 const ASSETS = `${VERSION}-assets`
@@ -20,6 +20,8 @@ const PRECACHE = [
   "/en",
   "/bn/offline",
   "/en/offline",
+  "/bn/offline/check",
+  "/en/offline/check",
   "/manifest.webmanifest",
   "/icons/icon.svg",
   "/icons/icon-192.png",
@@ -29,7 +31,17 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then(async (cache) => {
+        await cache.addAll(PRECACHE)
+        // Warm the client code for the generic offline result shell on first install.
+        const assets = await caches.open(ASSETS)
+        for (const lang of ["bn", "en"]) {
+          const shell = await cache.match(`/${lang}/offline/check`)
+          const html = await shell.text()
+          const urls = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1])
+          await assets.addAll([...new Set(urls)])
+        }
+      })
       .then(() => self.skipWaiting())
   )
 })
@@ -38,7 +50,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("jp-") && ![SHELL, PAGES, ASSETS].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   )
 })
@@ -46,10 +58,9 @@ self.addEventListener("activate", (event) => {
 function isAsset(url) {
   return (
     url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/_next/image") ||
+    (url.pathname === "/_next/image" && url.searchParams.get("url")?.startsWith("/samples/")) ||
     url.pathname.startsWith("/icons/") ||
-    url.pathname.startsWith("/samples/") ||
-    /\.(woff2|png|webp|svg|jpg|jpeg)$/.test(url.pathname)
+    url.pathname.startsWith("/samples/")
   )
 }
 
@@ -77,18 +88,20 @@ function withTimeout(promise, ms) {
 
 async function handlePage(request) {
   const url = new URL(request.url)
+  const isPublicPage = !url.search && /^\/(bn|en)(?:\/(?:about|check|coach|offline))?\/?$/.test(url.pathname)
   try {
     const response = await withTimeout(fetch(request), NETWORK_TIMEOUT_MS)
-    if (response.ok && response.type === "basic") {
+    if (isPublicPage && response.ok && !response.redirected && response.type === "basic") {
       const copy = response.clone()
       caches.open(PAGES).then((c) => c.put(request, copy).then(() => trim(PAGES, PAGE_LIMIT)))
     }
     return response
   } catch {
-    const cached = (await caches.match(request)) || (await caches.match(url.pathname))
+    const cached = isPublicPage && (await caches.match(request))
     if (cached) return cached
     const lang = url.pathname.startsWith("/en") ? "en" : "bn"
-    return (await caches.match(`/${lang}/offline`)) || Response.error()
+    const page = /^\/(bn|en)\/check\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) ? "offline/check" : "offline"
+    return (await caches.match(`/${lang}/${page}`)) || Response.error()
   }
 }
 

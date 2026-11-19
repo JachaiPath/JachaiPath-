@@ -37,8 +37,9 @@ models:
 up:
 	$(COMPOSE) up -d --build
 	@printf "waiting for $(WEB) "; for i in $$(seq 1 150); do \
-	  if curl -fsS $(WEB)/api/health >/dev/null 2>&1; then echo " ready"; break; fi; printf "."; sleep 2; done
-	@$(PY) scripts/demo_check.py --url $(WEB)/api --health-only || true
+	  if curl -fsS $(WEB)/api/ready >/dev/null 2>&1; then echo " ready"; break; fi; printf "."; sleep 2; done
+	@curl -fsS $(WEB)/api/ready >/dev/null || { echo "Stack did not become ready"; exit 1; }
+	@$(PY) scripts/demo_check.py --url $(WEB)/api --health-only
 	@echo "open $(WEB)"
 
 down:
@@ -65,6 +66,14 @@ eval:
 STT_EVAL_DIR ?= D:/jachaipath-data/fleurs/data/bn_in
 eval-stt:
 	$(COMPOSE) run --rm --no-deps -v "$(CURDIR)/docs:/app/docs" -v "$(STT_EVAL_DIR):/data/stt:ro" worker python eval/stt_eval.py --limit 200
+
+OCR_EVAL_DIR ?= D:/jachaipath-data/bn-ocr
+eval-ocr:
+	$(COMPOSE) run --rm -v "$(CURDIR)/docs:/app/docs" -v "$(OCR_EVAL_DIR):/data/ocr:ro" worker python eval/ocr_eval.py --limit 100
+
+DIALECT_DIR ?= D:/jachaipath-data/dialects
+finetune-stt:
+	$(COMPOSE) run --rm --no-deps -v "$(DIALECT_DIR):/data/dialects:ro" worker python scripts/finetune_stt.py
 
 seed:
 	$(COMPOSE) exec api python -m app.seed

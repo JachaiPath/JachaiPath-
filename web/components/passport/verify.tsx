@@ -27,7 +27,7 @@ export function VerifyCredential() {
   const { lang } = useI18n()
   const [original, setOriginal] = useState<string | null | undefined>(undefined)
   const [presentation, setPresentation] = useState<string | null>(null)
-  const [result, setResult] = useState<VerifyResult | null>(null)
+  const [result, setResult] = useState<(VerifyResult & { revoked: boolean }) | null>(null)
   const [keyError, setKeyError] = useState(false)
 
   useEffect(() => {
@@ -47,10 +47,16 @@ export function VerifyCredential() {
     let alive = true
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setResult(null)
+    setKeyError(false)
     api
       .jwks()
       .then((j) => verifyPresentation(presentation, j.keys))
-      .then((r) => alive && setResult(r))
+      .then(async (r) => {
+        // Only send the signed token. Selectively disclosed fields stay in the browser.
+        const status = r.signatureValid ? await api.credentialStatus(presentation.split("~")[0]) : null
+        if (alive) setResult({ ...r, signatureValid: r.signatureValid && !!status?.signatureValid,
+                               revoked: status?.revoked === true })
+      })
       .catch(() => alive && setKeyError(true))
     return () => {
       alive = false
@@ -76,7 +82,7 @@ export function VerifyCredential() {
     )
   }
 
-  const ok = result.signatureValid && !result.expired
+  const ok = result.signatureValid && !result.expired && !result.revoked && result.unsigned === 0
   const tampered = presentation !== original
   return (
     <div className="flex flex-col gap-5">
@@ -92,9 +98,9 @@ export function VerifyCredential() {
           )}
           <div>
             <h2 className={cn("text-h1", ok ? "text-verified" : "text-risk")}>
-              {result.signatureValid ? (result.expired ? t.expired : t.valid) : t.invalid}
+              {result.revoked ? t.revoked : result.expired ? t.expired : ok ? t.valid : t.invalid}
             </h2>
-            <p className="mt-1 text-body-lg">{result.signatureValid ? t.validBody : t.invalidBody}</p>
+            <p className="mt-1 text-body-lg">{ok ? t.validBody : !result.signatureValid ? t.invalidBody : null}</p>
           </div>
         </div>
         {result.demo && <DemoDataBadge className="mt-4" />}

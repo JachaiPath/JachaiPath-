@@ -13,11 +13,12 @@ from datetime import timedelta
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, text
+from fastapi.responses import JSONResponse
+from sqlalchemy import String, cast, select, text, update
 
 from .config import settings
 from .db import SessionLocal, engine, migrate
-from .models import Check, OtpChallenge, Setting, StaffSession, utcnow
+from .models import Job, Check, OtpChallenge, Setting, StaffSession, utcnow
 from . import jobs
 from .ml import registry
 from .ml.tesseract import tesseract_info
@@ -45,10 +46,21 @@ def retention_sweep() -> dict[str, int]:
             db.delete(s)
         for o in db.scalars(select(OtpChallenge).where(OtpChallenge.expires_at < now - timedelta(days=1))):
             db.delete(o)
+        # Scrub historical payloads and abandoned speech responses. Leave a
+        # short handoff window for the API waiting on another process.
+        terminal = Job.status.in_(("done", "failed"))
+        old_speech = (Job.kind == "stt", Job.finished_at < now - timedelta(minutes=5))
+        db.execute(update(Job).where(terminal, *old_speech,
+                                     cast(Job.result, String) != "null").values(result=None))
+        # Includes terminal records written by the older worker.
+        db.execute(update(Job).where(terminal, cast(Job.payload, String) != "{}")
+                   .values(payload={}, error=None))
+        active_paths = {p.get("path") for p in db.scalars(select(Job.payload).where(
+            Job.status.in_(("queued", "running")))) if p}
         db.commit()
         # stray temp files (a crash mid-check) never outlive an hour
         for f in settings.tmp_dir.glob("*"):
-            if time.time() - f.stat().st_mtime > 3600:
+            if str(f) not in active_paths and f.exists() and time.time() - f.stat().st_mtime > 3600:
                 f.unlink(missing_ok=True)
     finally:
         db.close()
@@ -120,12 +132,27 @@ def health() -> dict:
     else:
         worker = {"mode": "inline", "alive": True}
         tasks = registry.health()["tasks"]
-    return {"status": "ok" if db_ok else "degraded", "db": db_ok, "demoMode": settings.demo_mode,
+    with SessionLocal() as db:
+        oldest = db.scalar(select(Job.created_at).where(Job.status == "queued").order_by(Job.id).limit(1)) if db_ok else None
+    now = utcnow()
+    queue_age = int((now - (oldest if oldest.tzinfo else oldest.replace(tzinfo=now.tzinfo))).total_seconds()) if oldest else 0
+    return {"oldestQueuedSeconds": max(0, queue_age), "status": "ok" if db_ok else "degraded", "db": db_ok, "demoMode": settings.demo_mode,
             "profile": settings.model_profile,
             "ocr": {"available": bool(tasks["doc_ocr"].get("available")), "version": version, "bangla": "ben" in langs},
             "llm": {"enabled": settings.model_profile != "mock", "model": tasks["extract"].get("model"),
                     "reachable": bool(tasks["extract"].get("available"))},
             "worker": worker, "models": tasks}
+
+
+@app.get("/ready")
+def ready() -> JSONResponse:
+    health_info = health()
+    required = ("doc_ocr", "image_ocr", "extract")
+    missing = [name for name in required if not health_info["models"].get(name, {}).get("available")]
+    alive = health_info["worker"]["alive"]
+    available = health_info["db"] and alive and not missing
+    return JSONResponse({"ready": available, "db": health_info["db"], "workerAlive": alive,
+                         "missingTasks": missing}, status_code=200 if available else 503)
 
 
 app.include_router(public.router)

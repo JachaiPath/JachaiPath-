@@ -63,6 +63,10 @@ export function createHttpApi(base: string): JachaiApi {
       throw new ApiError(timeout ? "timeout" : "network")
     }
     if (!res.ok) {
+      if (res.status === 401 && typeof window !== "undefined" &&
+          (path.startsWith("/v1/admin/") || (path.startsWith("/v1/staff/") && !path.startsWith("/v1/staff/auth/")))) {
+        window.dispatchEvent(new Event("jp:session-expired"))
+      }
       let detail: unknown
       try {
         detail = (await res.json()).detail
@@ -94,7 +98,9 @@ export function createHttpApi(base: string): JachaiApi {
       return request("/v1/checks", { method: "POST", body: form }, 60_000)
     },
     getCheck: (id) => request(`/v1/checks/${encodeURIComponent(id)}`),
-    deleteCheck: (id) => request(`/v1/checks/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    deleteCheck: (id, token) => request(`/v1/checks/${encodeURIComponent(id)}`, {
+      method: "DELETE", headers: token ? { "X-Delete-Token": token } : {},
+    }),
     getComplaint: (id, lang) => request(`/v1/checks/${encodeURIComponent(id)}/complaint${qs({ lang })}`),
     logComplaint: async (id, channel) => {
       await request(`/v1/checks/${encodeURIComponent(id)}/complaint-events`, json("POST", { channel }))
@@ -103,6 +109,16 @@ export function createHttpApi(base: string): JachaiApi {
     getAppeal: (code) => request(`/v1/appeals/${encodeURIComponent(code)}`),
     coachTrades: () => request("/v1/coach/trades"),
     coachTrade: (id) => request(`/v1/coach/trades/${encodeURIComponent(id)}`),
+    coachAnswer: (trade, question, answer, lang, signal) => {
+      const form = new FormData()
+      form.set("lang", lang)
+      if (typeof answer === "number") form.set("choice", String(answer))
+      else form.set("file", answer, "answer")
+      const timeout = AbortSignal.timeout(typeof answer === "number" ? 20000 : 100000)
+      return request(`/v1/coach/trades/${encodeURIComponent(trade)}/questions/${encodeURIComponent(question)}/answer`,
+        { method: "POST", body: form, signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+    },
+    credentialStatus: (jwt) => request("/v1/passport/verify", json("POST", { presentation: jwt })),
     issueDemoCredential: () => request("/v1/passport/demo-credential", { method: "POST" }),
     jwks: () => request("/v1/passport/jwks"),
 

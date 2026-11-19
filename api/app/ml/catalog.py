@@ -59,6 +59,21 @@ def path(spec: ModelSpec):
     return settings.models_dir / spec.key
 
 
+def models_root():
+    return settings.models_dir
+
+
+WHISPER_DIALECT_CT2 = ModelSpec("whisper-bn-dialect-ct2", "", (), ("model.bin", "tokenizer.json", "config.json"), 1.5,
+                                note="OmiKhan/bangla-asr-whisper-medium fine-tuned on Bangladeshi dialects "
+                                     "(scripts/finetune_stt.py); used only with STT_MODEL=dialect")
+
+
+def stt_spec() -> ModelSpec:
+    import os
+
+    return WHISPER_DIALECT_CT2 if os.environ.get("STT_MODEL", "base").strip().lower() == "dialect" else WHISPER_CT2
+
+
 def for_profile(profile: str) -> list[ModelSpec]:
     return [m for m in ALL if profile in m.profiles and m is not CLASSIFIER]
 

@@ -8,7 +8,7 @@
 
 | Risk | Controls in place | Remaining work |
 |---|---|---|
-| A01 Broken access control | Default-deny matrix enforced on every API endpoint (401/403), the route guard in `proxy.ts`, hidden actions in the UI. Separation of duties: Super Admin can't edit rules or decide appeals. Denied attempts are audited. Tested for 4 roles × 15 endpoints. | Check ids are capability URLs (12 random URL-safe chars); anyone holding the link can read or delete that one anonymous result, by design |
+| A01 Broken access control | Default-deny matrix enforced on every API endpoint (401/403), the route guard in `proxy.ts`, hidden actions in the UI. Separation of duties: Super Admin can't edit rules or decide appeals. Denied attempts are audited. Tested for 4 roles × 15 endpoints. | Anyone with a check link can read its result. New checks require a separate owner token for deletion. Historical checks retain ID-only deletion |
 | A02 Cryptographic failures | scrypt password hashes; session and OTP stored as SHA-256; HMAC-keyed hashes for phones and IPs; ES256 credential signatures; `JP_SECRET_KEY` required outside demo mode | Use TLS at the proxy and set `JP_COOKIE_SECURE=1`; rotate keys [FILL IN procedure] |
 | A03 Injection | SQLAlchemy ORM with bound parameters; React escapes all text; OCR text rendered only as plain text; no `dangerouslySetInnerHTML`; the QR code is drawn as an SVG path | none known |
 | A04 Insecure design | Code decides, models only read; three-state verdicts; unverified sources can't produce "Verified"; rate limits; consent gate | Threat-model review with partners |
@@ -34,6 +34,14 @@
 - **What's accepted:** images are verified by decoding them with Pillow; PDFs by their header. Anything else gets 415.
 - **Storage:** random file names under `var/tmp`, deleted after the check or on failure, and swept hourly.
 - **Kept images:** re-encoded to JPEG, which strips metadata such as GPS.
+
+## Check retention and deletion
+
+- A queued or running check needs its temporary upload or raw pasted text. On completion or failure the worker scrubs the job payload. The API sweeps abandoned temporary files over an hour old and keeps files that are still needed by active jobs.
+- Kept originals are optional. The retention setting defaults to 30 days. JPEGs are re-encoded and PDFs are kept as submitted. Other check data, including redacted evidence and model-call metadata, remains until deletion.
+- Transcription removes its input after execution. Queued recordings are cancelled on timeout. Successful delivery clears the transcript. The hourly sweep also clears abandoned speech responses older than five minutes.
+- Deletion from the submitting browser removes the check, linked evidence, appeals, complaint events, model calls, job, uploads and check audio. A busy check returns 409 and can be retried. New anonymous deletion audit entries omit the check ID. Existing immutable staff audit entries are retained.
+- The phone can store up to five recent completed results. Local raw previews require opt-in. The deletion token belongs to that browser. Clearing browser storage loses the token. Copies in another browser or an exported file remain under their recipient’s control.
 
 ## Accessibility (WCAG 2.2 AA)
 - **Automated scan:** `node web/scripts/a11y.mjs <url>` runs axe-core on 17 pages in both themes, with 0 violations on 2026-11-16.

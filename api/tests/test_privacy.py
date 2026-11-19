@@ -45,7 +45,7 @@ def test_image_kept_with_consent_then_deleted_on_request(client):
     cid = r.json()["checkId"]
     assert client.get(f"/v1/checks/{cid}").json()["evidence"]["input"]["imageKept"] is True
     assert (settings.uploads_dir / f"{cid}.jpg").exists()
-    assert client.delete(f"/v1/checks/{cid}").json() == {"deleted": True}
+    assert client.delete(f"/v1/checks/{cid}", headers={"X-Delete-Token": r.json()["deleteToken"]}).json() == {"deleted": True}
     assert not (settings.uploads_dir / f"{cid}.jpg").exists()
     assert client.get(f"/v1/checks/{cid}").status_code == 404
 

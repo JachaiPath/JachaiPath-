@@ -41,7 +41,7 @@ def test_audio_deleted_with_my_data(client):
     from app.config import settings
 
     assert list((settings.audio_dir / "checks").glob(f"{d['id']}-*"))
-    client.delete(f"/v1/checks/{d['id']}")
+    client.delete(f"/v1/checks/{d['id']}", headers={"X-Delete-Token": d["deleteToken"]})
     assert not list((settings.audio_dir / "checks").glob(f"{d['id']}-*"))
 
 

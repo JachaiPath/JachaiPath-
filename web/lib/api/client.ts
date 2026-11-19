@@ -9,15 +9,17 @@ export interface JachaiApi {
   health(): Promise<T.Health> // GET /health
 
   // worker
-  startCheck(input: T.StartCheckInput): Promise<{ checkId: string }> // POST /v1/checks (multipart)
+  startCheck(input: T.StartCheckInput): Promise<{ checkId: string; deleteToken: string }> // POST /v1/checks (multipart)
   getCheck(id: string): Promise<T.CheckStatus> // GET /v1/checks/{id}
-  deleteCheck(id: string): Promise<{ deleted: boolean }> // DELETE /v1/checks/{id}
+  deleteCheck(id: string, token?: string): Promise<{ deleted: boolean }> // DELETE /v1/checks/{id}
   getComplaint(id: string, lang: "bn" | "en"): Promise<T.ComplaintDraft> // GET /v1/checks/{id}/complaint
   logComplaint(id: string, channel: string): Promise<void> // POST /v1/checks/{id}/complaint-events
   createAppeal(input: { checkId: string; reason: T.AppealReason; message: string }): Promise<{ referenceCode: string }> // POST /v1/appeals
   getAppeal(code: string): Promise<T.AppealStatus> // GET /v1/appeals/{code}
   coachTrades(): Promise<T.CoachTradeSummary[]> // GET /v1/coach/trades
   coachTrade(id: string): Promise<T.CoachTrade> // GET /v1/coach/trades/{id}
+  coachAnswer(trade: string, question: string, answer: number | Blob, lang: "bn" | "en", signal?: AbortSignal): Promise<T.CoachAnswer>
+  credentialStatus(jwt: string): Promise<{ signatureValid: boolean; revoked: boolean; errors: string[] }>
   issueDemoCredential(): Promise<T.DemoCredential> // POST /v1/passport/demo-credential
   jwks(): Promise<{ keys: T.Jwk[] }> // GET /v1/passport/jwks
 

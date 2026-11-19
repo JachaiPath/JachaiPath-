@@ -82,7 +82,7 @@ function Editor({ id, draft }: { id: string; draft: ComplaintDraft }) {
                 toast(t.copied)
                 log("copy")
               } catch {
-                /* clipboard blocked */
+                toast(t.copyFailed)
               }
             }}
           >
@@ -101,8 +101,8 @@ function Editor({ id, draft }: { id: string; draft: ComplaintDraft }) {
                   await navigator.clipboard.writeText(full)
                   toast(t.copied)
                 }
-              } catch {
-                /* closed */
+              } catch (error) {
+                if (!(error instanceof DOMException && error.name === "AbortError")) toast(t.copyFailed)
               }
             }}
           >

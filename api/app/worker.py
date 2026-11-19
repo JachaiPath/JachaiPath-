@@ -45,7 +45,11 @@ def main() -> None:
 
     threading.Thread(target=beat, daemon=True).start()
     log.info("worker ready")
+    next_recovery = time.monotonic() + 60
     while not stop.is_set():
+        if time.monotonic() >= next_recovery:
+            jobs.requeue_stale()
+            next_recovery = time.monotonic() + 60
         jid = jobs.claim(wid)
         if jid is None:
             stop.wait(IDLE_SLEEP_S)

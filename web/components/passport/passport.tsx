@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { LiteCheckbox, useLiteToast } from "@/components/ui/lite"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { api, type DemoCredential } from "@/lib/api"
+import { api, isDemoMode, type DemoCredential } from "@/lib/api"
 import { formatDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/client"
 import { useSection } from "@/lib/i18n/section-client"
@@ -87,10 +87,10 @@ export function PassportWallet() {
       <div className="flex flex-col items-start gap-4 rounded-xl border bg-card p-5 elev-1">
         <IdCard aria-hidden="true" className="size-10 text-muted-foreground" />
         <p className="text-body-lg">{t.empty}</p>
-        <Button size="lg" onClick={() => void getOne()} disabled={busy}>
+        {isDemoMode && <Button size="lg" onClick={() => void getOne()} disabled={busy}>
           {busy && <Loader2 aria-hidden="true" className="animate-spin" />}
           {busy ? t.getting : t.get}
-        </Button>
+        </Button>}
         {error && <p role="alert" className="text-body text-unverified">{common.states.errorTitle}</p>}
         <p className="text-caption text-subtle-foreground">{t.demoNote}</p>
       </div>

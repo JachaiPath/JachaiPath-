@@ -66,7 +66,11 @@ def free_gpu() -> None:
 
 class FasterWhisperSTT(SpeechToText):
     name = "faster-whisper"
-    model_id = "OmiKhan/bangla-asr-whisper-medium (ct2)"
+
+    @property
+    def model_id(self) -> str:
+        spec = catalog.stt_spec()
+        return f"{spec.key} (ct2)" if spec == catalog.WHISPER_DIALECT_CT2 else "OmiKhan/bangla-asr-whisper-medium (ct2)"
 
     def __init__(self, device: str, compute_type: str) -> None:
         super().__init__()
@@ -74,14 +78,14 @@ class FasterWhisperSTT(SpeechToText):
         self._model = None
 
     def _dir(self) -> Path:
-        return catalog.path(catalog.WHISPER_CT2)
+        return catalog.path(catalog.stt_spec())
 
     def available(self) -> tuple[bool, str]:
         import importlib.util
 
         if importlib.util.find_spec("faster_whisper") is None:
             return False, "faster-whisper not installed (worker image)"
-        missing = [f for f in catalog.WHISPER_CT2.required if not (self._dir() / f).exists()]
+        missing = [f for f in catalog.stt_spec().required if not (self._dir() / f).exists()]
         if missing:
             return False, f"converted model missing in {self._dir()} (run make models)"
         return True, ""

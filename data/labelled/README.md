@@ -1,6 +1,6 @@
 # Labelled ads for the wording classifier (`make train`)
 
-Empty on purpose: there is no real labelled data yet, and the classifier is never trained on made-up examples.
+This directory holds 518 labelled Bangla financial messages. Their domain differs from migrant recruitment. The separate [showcase training report](../../docs/showcase/README.md) records a candidate trained with EMSCAD, its held-out performance, and its failure on the project's job-offer examples.
 
 `make train` reads every `*.jsonl` and `*.csv` file here. One example per line or row:
 

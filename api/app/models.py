@@ -151,6 +151,7 @@ class Check(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String(16), default="queued")  # queued|running|done|failed
+    delete_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     input_kind: Mapped[str] = mapped_column(String(16))  # image|pdf|text|sample
     sample_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     locale: Mapped[str] = mapped_column(String(2), default="bn")

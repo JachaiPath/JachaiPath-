@@ -50,7 +50,7 @@ def run_text(client: TestClient, text: str, **extra) -> dict:
     assert r.status_code == 202, r.text
     d = client.get(f"/v1/checks/{r.json()['checkId']}").json()
     assert d["status"] == "done", d
-    return d
+    return {**d, "deleteToken": r.json()["deleteToken"]}
 
 
 def png_bytes(text: str = "RL-D0142 Saudi Arabia", ocr_text: str | None = None) -> bytes:

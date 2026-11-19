@@ -53,6 +53,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--source", default="Google FLEURS bn_in test split (CC BY 4.0)")
     ap.add_argument("--out", default="EVALUATION_STT.md")
+    ap.add_argument("--model-dir", type=Path, default=None, help="CTranslate2 model folder (default: the app's)")
     ap.add_argument("--speakers", default="Read speech by Indian Bengali speakers: not Bangladeshi workers, not phone-quality, not answers to coach questions. "
                     "The model's authors list FLEURS among their test sets (not training sets) and report 15.60% WER on it; we did not check their claim beyond this run.")
     args = ap.parse_args()
@@ -63,14 +64,15 @@ def main() -> int:
 
     device, compute = ("cuda", "float16") if settings.model_profile == "gpu" else ("cpu", "int8")
     t0 = time.perf_counter()
-    model = WhisperModel(str(catalog.path(catalog.WHISPER_CT2)), device=device, compute_type=compute)
+    model_dir = args.model_dir or catalog.path(catalog.stt_spec())
+    model = WhisperModel(str(model_dir), device=device, compute_type=compute)
     load_s = time.perf_counter() - t0
     w_err = w_tot = c_err = c_tot = 0
     audio_s = proc_s = 0.0
     per_clip, worst = [], []
     regions: dict[str, list[int]] = {}
     for r in rows:
-        path = args.dir / "audio" / "test" / r[1]
+        path = Path(r[1]) if Path(r[1]).is_absolute() else args.dir / "audio" / "test" / r[1]
         if not path.exists():
             continue
         audio = load_audio(path)
@@ -89,6 +91,8 @@ def main() -> int:
         c_err, c_tot = c_err + ce, c_tot + len(ref_n.replace(" ", ""))
         audio_s, proc_s = audio_s + len(audio) / SAMPLE_RATE, proc_s + dt
         per_clip.append(dt)
+        if len(per_clip) % 10 == 0:
+            print(f"transcribed {len(per_clip)} of {len(rows)} clips", flush=True)
         worst.append((we / max(1, len(ref_n.split())), r[1], ref_n, hyp_n))
     n = len(per_clip)
     if not n:
@@ -100,7 +104,7 @@ def main() -> int:
         "# Speech-to-text evaluation (Bangla)", "",
         f"Generated {date.today().isoformat()} by `api/eval/stt_eval.py`, profile `{settings.model_profile}` "
         f"({device}, {compute}).", "",
-        f"- **Model:** OmiKhan/bangla-asr-whisper-medium, converted to CTranslate2 float16, run by faster-whisper "
+        f"- **Model:** `{model_dir.name}` (OmiKhan/bangla-asr-whisper-medium, CTranslate2 float16), run by faster-whisper "
         "(beam 5, voice-activity filter), the same settings the coach endpoint uses.",
         f"- **Data:** {n} clips ({audio_s / 60:.1f} minutes) from {args.source}: the first {n} files by file name. {args.speakers}",
         "- **Normalisation:** Unicode NFC, lower case, punctuation (incl. ।) removed, spaces collapsed. No spelling-variant merging.",
@@ -108,7 +112,7 @@ def main() -> int:
         "| Measure | Result |", "|---|---|",
         f"| Word error rate | **{wer:.1f}%** ({w_err} / {w_tot} words) |",
         f"| Character error rate | {cer:.1f}% ({c_err} / {c_tot} characters) |",
-        f"| Model load time (once per job in the app) | {load_s:.1f} s |",
+        f"| Model load time in this evaluation process | {load_s:.1f} s |",
         f"| Transcription time per clip, median | {statistics.median(per_clip):.2f} s |",
         f"| Real-time factor (processing / audio) | {proc_s / audio_s:.3f} |",
         *([] if not regions else ["", "| Region | Clips | Word error rate |", "|---|---|---|"]

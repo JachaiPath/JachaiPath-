@@ -78,11 +78,16 @@ def ocr_image(path: Path) -> OcrResult:
     pytesseract.pytesseract.tesseract_cmd = cmd
     use = [l for l in ("ben", "eng") if l in langs] or ["eng"]
     gray = ImageOps.autocontrast(ImageOps.grayscale(img))
-    if max(gray.size) < 1400:  # small screenshots read better enlarged
-        factor = 1400 / max(gray.size)
+    # A low-height horizontal crop contains a line rather than a full page.
+    # Explicit line segmentation keeps Tesseract from discarding isolated words.
+    single_line = gray.height <= 64 and gray.width >= 4 * gray.height
+    target_width = min(1400, 3 * gray.width) if single_line else 1400
+    if max(gray.size) < target_width:
+        factor = target_width / max(gray.size)
         gray = gray.resize((int(gray.width * factor), int(gray.height * factor)))
     try:
-        data = pytesseract.image_to_data(gray, lang="+".join(use), output_type=pytesseract.Output.DICT, timeout=60)
+        data = pytesseract.image_to_data(gray, lang="+".join(use), config="--psm 7" if single_line else "",
+                                         output_type=pytesseract.Output.DICT, timeout=60)
     except Exception:  # noqa: BLE001
         return OcrResult("", 0.0, "tesseract", version, elapsed(), "error", score, use)
 

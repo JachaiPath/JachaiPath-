@@ -6,11 +6,12 @@ import { use, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { api, isApiError, type CheckStatus } from "@/lib/api"
-import { cacheResult, cachedResult } from "@/lib/client-store"
+import { cacheResult, cachedResult, forgetCheck } from "@/lib/client-store"
 import { fill } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/client"
 import { useSection } from "@/lib/i18n/section-client"
 import { ProcessingSteps, stepVisual } from "./processing-steps"
+import { DeleteCheck } from "./delete-check"
 import { VerdictView } from "./verdict-view"
 
 const POLL_MS = 700
@@ -24,7 +25,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
   const t = useSection("check")
   const { lang } = useI18n()
   const [status, setStatus] = useState<CheckStatus | null>(null)
-  const [problem, setProblem] = useState<"not_found" | "error" | null>(null)
+  const [problem, setProblem] = useState<"not_found" | "error" | "delayed" | null>(null)
   const [fromCache, setFromCache] = useState(false)
   const [shown, setShown] = useState(0)
   const [revealed, setRevealed] = useState(false)
@@ -36,6 +37,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout>
+    const stopPollingAt = Date.now() + 120_000
     let failures = 0
     const tick = async () => {
       try {
@@ -50,10 +52,15 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
           return
         }
         if (s.status === "failed") return
+        if (Date.now() >= stopPollingAt) {
+          setProblem("delayed")
+          return
+        }
         timer = setTimeout(tick, POLL_MS)
       } catch (e) {
         if (!alive) return
         if (isApiError(e) && e.code === "not_found") {
+          if (e.detail === "not_found") forgetCheck(id)
           setProblem("not_found")
           return
         }
@@ -114,13 +121,13 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
       </div>
     )
   }
-  if (problem === "error" || status?.status === "failed") {
+  if (problem === "error" || problem === "delayed" || status?.status === "failed") {
     return (
       <div role="alert" className="flex flex-col items-start gap-4 rounded-xl border border-unverified-border bg-unverified-soft p-5">
-        <h1 className="text-h2">{t.steps.failedTitle}</h1>
-        <p className="text-body-lg">{t.steps.failedBody}</p>
+        <h1 className="text-h2">{problem === "delayed" ? t.steps.delayedTitle : t.steps.failedTitle}</h1>
+        <p className="text-body-lg">{problem === "delayed" ? t.steps.delayedBody : t.steps.failedBody}</p>
         <div className="flex flex-wrap gap-3">
-          {problem === "error" && (
+          {problem && (
             <Button variant="outline" onClick={() => setAttempt((a) => a + 1)}>
               <RotateCw aria-hidden="true" />
               {t.steps.tryAgain}
@@ -130,6 +137,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
             <Link href={`/${lang}/check`}>{t.verdict.actions.newCheck}</Link>
           </Button>
         </div>
+        <DeleteCheck id={id} requiresToken={status?.requiresDeleteToken ?? true} />
       </div>
     )
   }
@@ -157,6 +165,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
       <div className="mt-6 rounded-xl border bg-card p-2 elev-1">
         <ProcessingSteps steps={status.steps} shown={shown} />
       </div>
+      <DeleteCheck id={id} requiresToken={status.requiresDeleteToken} />
       <p role="status" aria-live="polite" className="sr-only">
         {announce}
       </p>

@@ -11,6 +11,9 @@ const bn = {
   listen: "প্রশ্ন শুনুন",
   stop: "থামান",
   chooseAnswer: "উত্তর বেছে নিন",
+  micConsent: "নিজের উত্তর সর্বোচ্চ ২০ সেকেন্ড রেকর্ড করুন। শুনে চাইলে সার্ভারে পাঠান। লেখা তৈরির পর রেকর্ডিং মুছে যায়।",
+  record: "রেকর্ড শুরু করুন", send: "লেখা তৈরি করুন", cancel: "বাতিল", working: "লেখা তৈরি হচ্ছে…",
+  confirmHeard: "আপনার পছন্দের উত্তরে চাপ দিন।", scoreError: "উত্তর যাচাই করা যায়নি। আবার চাপ দিন।",
   speak: "বলে উত্তর দিন",
   listening: "শুনছি… উত্তরটি বলুন",
   heard: "শুনেছি: \"{text}\"",
@@ -30,7 +33,7 @@ const bn = {
     mid: "ভালো এগোচ্ছেন",
     high: "প্রস্তুত মনে হচ্ছে",
   },
-  note: "এগুলো আসল পরীক্ষার প্রশ্ন নয়। আপনার উত্তর শুধু এই ফোনে থাকে।",
+  note: "এগুলো আসল পরীক্ষার প্রশ্ন নয়। আপনার অনুশীলনের স্কোর এই ফোনে থাকে।",
   noVoice: "এই ফোনে বাংলা কণ্ঠ নেই। প্রশ্নটি পড়ুন।",
 }
 
@@ -45,6 +48,9 @@ const en: Widen<typeof bn> = {
   listen: "Listen to the question",
   stop: "Stop",
   chooseAnswer: "Choose an answer",
+  micConsent: "Record up to 20 seconds. Review the clip before sending it for transcription. The server deletes the recording after processing.",
+  record: "Start recording", send: "Transcribe recording", cancel: "Cancel", working: "Transcribing…",
+  confirmHeard: "Tap your intended answer below to confirm.", scoreError: "Couldn’t score this answer. Tap it to try again.",
   speak: "Answer by voice",
   listening: "Listening… say your answer",
   heard: "Heard: \"{text}\"",
@@ -64,7 +70,7 @@ const en: Widen<typeof bn> = {
     mid: "Making good progress",
     high: "Looks ready",
   },
-  note: "These are not questions from the real test. Your answers stay on this phone.",
+  note: "These are not questions from the real test. Your practice history is saved on this phone.",
   noVoice: "This phone has no Bangla voice. Please read the question.",
 }
 

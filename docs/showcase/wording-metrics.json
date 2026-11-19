@@ -1,0 +1,84 @@
+{
+  "seed": 20261119,
+  "split": {
+    "Bangla messages / 0": {
+      "pool": 125,
+      "train": 125,
+      "validation": 42,
+      "test": 42
+    },
+    "Bangla messages / 1": {
+      "pool": 185,
+      "train": 185,
+      "validation": 62,
+      "test": 62
+    },
+    "EMSCAD / 0": {
+      "pool": 8380,
+      "train": 2514,
+      "validation": 2794,
+      "test": 2794
+    },
+    "EMSCAD / 1": {
+      "pool": 373,
+      "train": 112,
+      "validation": 124,
+      "test": 125
+    }
+  },
+  "threshold": 0.9076042570520068,
+  "archiveSHA256": "f16bb321da9fb38afb9a028a63a7d9d480889beda9342735927f00f4b2bd15ec",
+  "conflictingTextsExcluded": 1,
+  "validation": {
+    "precision": 0.906,
+    "recall": 0.258,
+    "f1": 0.402,
+    "n": 3022,
+    "positives": 186,
+    "tp": 48,
+    "fp": 5,
+    "fn": 138
+  },
+  "test": {
+    "precision": 0.957,
+    "recall": 0.241,
+    "f1": 0.385,
+    "n": 3023,
+    "positives": 187,
+    "tp": 45,
+    "fp": 2,
+    "fn": 142
+  },
+  "bySource": {
+    "Bangla messages": {
+      "precision": 0.95,
+      "recall": 0.613,
+      "f1": 0.745,
+      "n": 104,
+      "positives": 62,
+      "tp": 38,
+      "fp": 2,
+      "fn": 24
+    },
+    "EMSCAD": {
+      "precision": 1.0,
+      "recall": 0.056,
+      "f1": 0.106,
+      "n": 2919,
+      "positives": 125,
+      "tp": 7,
+      "fp": 0,
+      "fn": 118
+    }
+  },
+  "jobOffers": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "n": 22,
+    "positives": 12,
+    "tp": 0,
+    "fp": 0,
+    "fn": 12
+  }
+}

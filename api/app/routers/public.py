@@ -10,22 +10,25 @@ import io
 import json
 import os
 import secrets
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from filelock import Timeout
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from .. import audit, jobs, passport, ratelimit
 from ..config import settings
 from ..db import get_db
-from ..models import Appeal, Check, Complaint, EvidenceRecord, RevokedCredential
+from ..models import Appeal, Check, Complaint, EvidenceRecord, Job, ModelCall, RevokedCredential
 from ..privacy import redact
 from ..rules_store import current_rows, source_ref
-from ..security import client_ip, keyed_hash
+from ..security import client_ip, keyed_hash, sha256
 from ..pipeline import coach as coach_match
 from ..pipeline import complaint as complaint_builder
 from ..pipeline import speech
@@ -97,12 +100,12 @@ async def create_check(
         path.write_bytes(data)
         payload = Payload(kind, path=path)
 
-    db.add(Check(id=check_id, status="queued", input_kind=kind, sample_id=sample_id,
+    token = secrets.token_urlsafe(32)
+    db.add(Check(id=check_id, delete_token_hash=sha256(token), status="queued", input_kind=kind, sample_id=sample_id,
                  locale="en" if locale == "en" else "bn", steps=initial_steps(), keep_image=bool(keep_image),
                  demo=settings.demo_mode))
-    db.commit()
-    submit(check_id, payload, sync=SYNC)
-    return {"checkId": check_id}
+    submit(db, check_id, payload, sync=SYNC)
+    return {"checkId": check_id, "deleteToken": token}
 
 
 def _check_or_404(db: Session, check_id: str) -> Check:
@@ -117,7 +120,7 @@ def get_check(check_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     check = _check_or_404(db, check_id)
     out: dict[str, Any] = {"id": check.id, "status": check.status, "steps": check.steps,
                            "createdAt": check.created_at.isoformat(), "demo": check.demo,
-                           "inputKind": check.input_kind, "sampleId": check.sample_id, "error": check.error,
+                           "requiresDeleteToken": bool(check.delete_token_hash), "inputKind": check.input_kind, "sampleId": check.sample_id, "error": check.error,
                            "appealStatus": check.appeal_status}
     if check.status == "done":
         ev = db.get(EvidenceRecord, check.id)
@@ -129,21 +132,25 @@ def get_check(check_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
 @router.delete("/checks/{check_id}")
 def delete_my_data(check_id: str, request: Request, db: Session = Depends(get_db)) -> dict[str, bool]:
     """Delete my data: the check, its evidence, any kept image and its appeals."""
-    check = _check_or_404(db, check_id)
-    if check.image_path:
-        (settings.uploads_dir / check.image_path).unlink(missing_ok=True)
-    for a in db.scalars(select(Appeal).where(Appeal.check_id == check_id)):
-        db.delete(a)
-    for c in db.scalars(select(Complaint).where(Complaint.check_id == check_id)):
-        db.delete(c)
-    ev = db.get(EvidenceRecord, check_id)
-    if ev:
-        db.delete(ev)
-        db.flush()
-    db.delete(check)
-    db.commit()
-    speech.delete_check_audio(check_id)
-    audit.record(db, None, "privacy.delete_my_data", "check", check_id, request=request, actor_email="worker")
+    try:
+        with jobs.work_lock("check", check_id, timeout=0):
+            check = _check_or_404(db, check_id)
+            token = request.headers.get("x-delete-token", "")
+            if check.delete_token_hash and not secrets.compare_digest(check.delete_token_hash, sha256(token)):
+                raise HTTPException(403, detail="delete_token_required")
+            for model in (Appeal, Complaint, EvidenceRecord, ModelCall):
+                db.execute(delete(model).where(model.check_id == check_id))
+            db.execute(delete(Job).where(Job.kind == "check", Job.ref == check_id))
+            for directory, extensions in ((settings.tmp_dir, ("img", "pdf")),
+                                          (settings.uploads_dir, ("jpg", "pdf"))):
+                for ext in extensions:
+                    (directory / f"{check_id}.{ext}").unlink(missing_ok=True)
+            speech.delete_check_audio(check_id)
+            db.delete(check)
+            # audit.record commits the removal and audit entry together.
+            audit.record(db, None, "privacy.delete_my_data", "check", actor_email="worker")
+    except Timeout:
+        raise HTTPException(409, detail="check_busy", headers={"Retry-After": "2"}) from None
     return {"deleted": True}
 
 
@@ -186,13 +193,18 @@ def _with_pairs(result: dict[str, Any], lang: str) -> dict[str, Any]:
 def check_audio(check_id: str, lang: str = "bn", db: Session = Depends(get_db)):
     """The verdict read aloud (fixed sentences from cached clips). All or nothing: if any clip is
     missing, 409 with a clear message, never audio that leaves a warning out."""
-    check = _check_or_404(db, check_id)
-    ev = db.get(EvidenceRecord, check.id)
-    if check.status != "done" or not ev:
-        raise HTTPException(409, detail="check_not_finished")
-    lang = "en" if lang == "en" else "bn"
-    build = lambda: _with_pairs(speech.check_audio(check.id, ev.record, lang), lang)  # noqa: E731
-    return _audio_response(build(), build)
+    with jobs.work_lock("check", check_id):
+        check = _check_or_404(db, check_id)
+        ev = db.get(EvidenceRecord, check.id)
+        if check.status != "done" or not ev:
+            raise HTTPException(409, detail="check_not_finished")
+        lang = "en" if lang == "en" else "bn"
+        build = lambda: _with_pairs(speech.check_audio(check.id, ev.record, lang), lang)  # noqa: E731
+        response = _audio_response(build(), build)
+        if isinstance(response, FileResponse):
+            # Read the clip while deletion is excluded. FileResponse would open it later.
+            return Response(Path(response.path).read_bytes(), media_type=response.media_type)
+        return response
 
 
 class ComplaintEvent(BaseModel):
@@ -201,10 +213,11 @@ class ComplaintEvent(BaseModel):
 
 @router.post("/checks/{check_id}/complaint-events", status_code=201)
 def complaint_event(check_id: str, body: ComplaintEvent, db: Session = Depends(get_db)) -> dict[str, bool]:
-    _check_or_404(db, check_id)
-    db.add(Complaint(check_id=check_id, channel=body.channel))
-    db.commit()
-    return {"recorded": True}
+    with jobs.work_lock("check", check_id):
+        _check_or_404(db, check_id)
+        db.add(Complaint(check_id=check_id, channel=body.channel))
+        db.commit()
+        return {"recorded": True}
 
 
 class AppealIn(BaseModel):
@@ -219,13 +232,14 @@ def create_appeal(body: AppealIn, request: Request, db: Session = Depends(get_db
     ratelimit.hit("appeal:ip:" + ip, settings.rate_appeals_per_ip_hour, 3600)
     if body.reason not in APPEAL_REASONS:
         raise HTTPException(422, detail="unknown_reason")
-    check = _check_or_404(db, body.check_id)
-    code = "AP-" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
-    db.add(Appeal(reference_code=code, check_id=check.id, reason=body.reason,
-                  message=redact(body.message).text, status="open", demo=check.demo))
-    check.appeal_status = "open"
-    db.commit()
-    return {"referenceCode": code}
+    with jobs.work_lock("check", body.check_id):
+        check = _check_or_404(db, body.check_id)
+        code = "AP-" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
+        db.add(Appeal(reference_code=code, check_id=check.id, reason=body.reason,
+                      message=redact(body.message).text, status="open", demo=check.demo))
+        check.appeal_status = "open"
+        db.commit()
+        return {"referenceCode": code}
 
 
 @router.get("/appeals/{code}")
@@ -318,8 +332,7 @@ async def answer_question(trade_id: str, qid: str, request: Request, choice: int
             raise HTTPException(415, detail="unsupported_audio")
         path = settings.tmp_dir / f"stt-{secrets.token_urlsafe(9)}.audio"
         path.write_bytes(data)
-        job = jobs.run("stt", {"path": str(path), "language": lang}, wait_s=STT_WAIT_S)
-        path.unlink(missing_ok=True)
+        job = await run_in_threadpool(jobs.run, "stt", {"path": str(path), "language": lang}, wait_s=STT_WAIT_S)
         res = (job.result or {}) if job and job.status == "done" else {}
         if res.get("outcome") not in ("ok", "empty"):
             raise HTTPException(503, detail="speech_unavailable")
@@ -335,6 +348,8 @@ async def answer_question(trade_id: str, qid: str, request: Request, choice: int
 # ---------------------------------------------------------------- passport
 @router.post("/passport/demo-credential")
 def demo_credential(request: Request) -> dict[str, Any]:
+    if not settings.demo_mode:
+        raise HTTPException(404, detail="demo_disabled")
     _, ip = _keys(request)
     ratelimit.hit("vc:ip:" + ip, 30, 3600)
     return passport.issue_demo()

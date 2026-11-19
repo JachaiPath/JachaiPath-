@@ -1,23 +1,22 @@
 "use client"
 
-import { Download, FileText, Flag, Gavel, Loader2, Plus, Share2, Square, Trash2, Volume2 } from "lucide-react"
+import { Download, FileText, Flag, Gavel, Plus, Share2, Square, Volume2 } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { DemoDataBadge } from "@/components/evidence/demo-data-badge"
 import { SourceLine } from "@/components/evidence/source-line"
 import { Button } from "@/components/ui/button"
-import { LiteDialog, useLiteToast } from "@/components/ui/lite"
+import { useLiteToast } from "@/components/ui/lite"
 import { VerdictPanel } from "@/components/verdict/verdict-badge"
 import { useSpeech } from "@/hooks/use-speech"
-import { api } from "@/lib/api"
 import type { CheckStatus, CostCard, EvidenceRecord, ExtractedField, LicenceCard, RouteCard, StepRecord, WordingCard } from "@/lib/api/types"
-import { forgetCheck, loadPreview, type Preview } from "@/lib/client-store"
+import { forgetPreview, loadPreview, type Preview } from "@/lib/client-store"
 import { formatDateTime, formatNumber, formatTaka, localDigits } from "@/lib/format"
 import { fill } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/client"
 import { useSection } from "@/lib/i18n/section-client"
 import { CostEvidence, LicenceEvidence, RouteEvidence, WordingEvidence } from "./evidence-cards"
+import { DeleteCheck } from "./delete-check"
 import { downloadSummary } from "./download-summary"
 
 const FIELD_ORDER = ["agency_name", "licence_number", "country", "job", "salary", "fee_bdt", "visa_type", "contact_channel"] as const
@@ -50,13 +49,10 @@ export function VerdictView({ status, fromCache }: { status: CheckStatus; fromCa
   const sec = useSection("check")
   const t = sec.verdict
   const { lang, t: common } = useI18n()
-  const router = useRouter()
   const ev = status.evidence as EvidenceRecord
   const state = ev.verdict.state
   const speech = useSpeech(lang)
   const [preview, setPreview] = useState<Preview | null>(null)
-  const [confirming, setConfirming] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const [noVoice, setNoVoice] = useState(false)
   const toast = useLiteToast()
 
@@ -80,7 +76,7 @@ export function VerdictView({ status, fromCache }: { status: CheckStatus; fromCa
   }
 
   async function share() {
-    const url = window.location.href
+    const url = window.location.origin + window.location.pathname
     const text = `${common.common.appName}: ${common.verdict[state].label}`
     try {
       if (navigator.share) {
@@ -89,22 +85,11 @@ export function VerdictView({ status, fromCache }: { status: CheckStatus; fromCa
       }
       await navigator.clipboard.writeText(url)
       toast(t.actions.copied)
-    } catch {
-      /* the user closed the share sheet */
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) toast(t.actions.shareFailed)
     }
   }
 
-  async function removeData() {
-    setDeleting(true)
-    try {
-      await api.deleteCheck(status.id)
-    } catch {
-      /* already gone or offline: still clear this phone */
-    }
-    forgetCheck(status.id)
-    toast(t.privacy.deleted)
-    router.replace(`/${lang}`)
-  }
 
   return (
     <div className="flex flex-col gap-8 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300">
@@ -203,7 +188,7 @@ export function VerdictView({ status, fromCache }: { status: CheckStatus; fromCa
                 date: formatDateTime(ev.completedAt, lang),
                 demo: status.demo ? common.common.demoData : null,
                 appName: common.common.appName,
-              })
+              }).catch(() => toast(t.actions.downloadFailed))
             }
           >
             <Download aria-hidden="true" className="size-5" />
@@ -346,24 +331,11 @@ export function VerdictView({ status, fromCache }: { status: CheckStatus; fromCa
           {t.privacy.title}
         </h2>
         <p className="mt-1 text-body text-muted-foreground">{t.privacy.body}</p>
-        <Button variant="outline" className="mt-3" onClick={() => setConfirming(true)}>
-          <Trash2 aria-hidden="true" />
-          {t.privacy.delete}
-        </Button>
+        {preview && <Button variant="ghost" className="mt-3" onClick={() => { forgetPreview(status.id); setPreview(null) }}>{t.privacy.removePreview}</Button>}
+        <DeleteCheck id={status.id} requiresToken={status.requiresDeleteToken} />
       </section>
 
-      <LiteDialog open={confirming} onClose={() => setConfirming(false)} title={t.privacy.confirmTitle}>
-        <p className="text-body text-muted-foreground">{t.privacy.confirmBody}</p>
-        <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => setConfirming(false)}>
-            {t.privacy.cancel}
-          </Button>
-          <Button variant="destructive" disabled={deleting} onClick={() => void removeData()}>
-            {deleting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Trash2 aria-hidden="true" />}
-            {t.privacy.confirm}
-          </Button>
-        </div>
-      </LiteDialog>
+
     </div>
   )
 }

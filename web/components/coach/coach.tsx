@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, CircleCheck, Mic, RotateCw, Square, TriangleAlert, Volume2 } from "lucide-react"
+import { ArrowRight, CircleCheck, RotateCw, Square, TriangleAlert, Volume2 } from "lucide-react"
 import Link from "next/link"
 import { use, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { DataView } from "@/components/data-state/data-view"
@@ -8,8 +8,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useResource } from "@/hooks/use-resource"
+import { RecordedAnswer } from "./recorded-answer"
 import { useSpeech } from "@/hooks/use-speech"
-import { api, type CoachTrade } from "@/lib/api"
+import { api, type CoachAnswer, type CoachTrade } from "@/lib/api"
 import { localDigits } from "@/lib/format"
 import { fill } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/client"
@@ -121,44 +122,6 @@ export function CoachHome() {
   )
 }
 
-type SpeechRecognitionLike = {
-  lang: string
-  interimResults: boolean
-  maxAlternatives: number
-  start(): void
-  stop(): void
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
-  onerror: (() => void) | null
-  onend: (() => void) | null
-}
-
-function recognizer(lang: "bn" | "en"): SpeechRecognitionLike | null {
-  const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike }
-  const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition
-  if (!Ctor) return null
-  const r = new Ctor()
-  r.lang = lang === "bn" ? "bn-BD" : "en-GB"
-  r.interimResults = false
-  r.maxAlternatives = 3
-  return r
-}
-
-function bestOption(heard: string, options: string[]): number {
-  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").trim()
-  const h = norm(heard)
-  let best = -1
-  let score = 0
-  options.forEach((o, i) => {
-    const words = norm(o).split(/\s+/).filter((w) => w.length > 1)
-    const hit = words.filter((w) => h.includes(w)).length / Math.max(words.length, 1)
-    if (hit > score) {
-      score = hit
-      best = i
-    }
-  })
-  return score >= 0.5 ? best : -1
-}
-
 export function CoachSession({ params }: { params: Promise<{ trade: string }> }) {
   const { trade: tradeId } = use(params)
   const trade = useResource(`coach:${tradeId}`, () => api.coachTrade(tradeId))
@@ -174,11 +137,11 @@ function Session({ trade }: { trade: CoachTrade }) {
   const { lang } = useI18n()
   const speech = useSpeech(lang)
   const [index, setIndex] = useState(0)
-  const [chosen, setChosen] = useState<number | null>(null)
+  const [assessment, setAssessment] = useState<CoachAnswer | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const chosen = assessment?.chosen ?? null
   const [score, setScore] = useState(0)
   const [done, setDone] = useState(false)
-  const [heard, setHeard] = useState<string | null>(null)
-  const [listening, setListening] = useState(false)
   const [voiceNote, setVoiceNote] = useState<string | null>(null)
   const feedbackRef = useRef<HTMLDivElement>(null)
   const q = trade.questions[index]
@@ -188,12 +151,21 @@ function Session({ trade }: { trade: CoachTrade }) {
     if (chosen !== null) feedbackRef.current?.focus()
   }, [chosen])
 
-  function choose(i: number) {
-    if (chosen !== null) return
-    setChosen(i)
-    const ok = i === q.answer
-    if (ok) setScore((s) => s + 1)
-    pushHistory(trade.id, ok)
+  async function choose(i: number) {
+    if (chosen !== null || submitting) return
+    setSubmitting(true)
+    setVoiceNote(null)
+    try {
+      const result = await api.coachAnswer(trade.id, q.id, i, lang)
+      if (result.chosen !== i || result.correct === null) throw new Error("incomplete_score")
+      setAssessment(result)
+      if (result.correct) setScore((s) => s + 1)
+      pushHistory(trade.id, result.correct)
+    } catch {
+      setVoiceNote(t.scoreError)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   function readAloud() {
@@ -203,27 +175,9 @@ function Session({ trade }: { trade: CoachTrade }) {
     void speech.play(url, text).then((ok) => setVoiceNote(ok ? null : t.noVoice))
   }
 
-  function answerByVoice() {
-    const r = recognizer(lang)
-    if (!r) return setVoiceNote(t.voiceUnavailable)
-    setVoiceNote(null)
-    setListening(true)
-    r.onresult = (e) => {
-      const said = e.results[0]?.[0]?.transcript ?? ""
-      setHeard(said)
-      const i = bestOption(said, q.options.map((o) => o[lang]))
-      if (i >= 0) choose(i)
-      else setVoiceNote(t.notMatched)
-    }
-    r.onerror = () => setVoiceNote(t.notMatched)
-    r.onend = () => setListening(false)
-    r.start()
-  }
-
   function next() {
     speech.stop()
-    setChosen(null)
-    setHeard(null)
+    setAssessment(null)
     setVoiceNote(null)
     if (index + 1 >= total) setDone(true)
     else setIndex(index + 1)
@@ -251,7 +205,7 @@ function Session({ trade }: { trade: CoachTrade }) {
     )
   }
 
-  const correct = chosen !== null && chosen === q.answer
+  const correct = assessment?.correct === true
   return (
     <section className="flex flex-col gap-5" aria-labelledby="q-title">
       <div className="flex flex-wrap items-center gap-3">
@@ -272,13 +226,10 @@ function Session({ trade }: { trade: CoachTrade }) {
             {speech.speaking ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" className="size-6" />}
             {speech.speaking ? t.stop : t.listen}
           </Button>
-          <Button size="lg" variant="outline" onClick={answerByVoice} disabled={chosen !== null || listening}>
-            <Mic aria-hidden="true" className={cn("size-5", listening && "text-risk-solid")} />
-            {listening ? t.listening : t.speak}
-          </Button>
+          {chosen === null && !submitting && <RecordedAnswer key={q.id} trade={trade.id} question={q} />}
         </div>
         <div role="status" aria-live="polite" className="mt-2 text-sm text-muted-foreground">
-          {heard && fill(t.heard, { text: heard })} {voiceNote}
+          {voiceNote}
         </div>
       </div>
 
@@ -286,14 +237,14 @@ function Session({ trade }: { trade: CoachTrade }) {
         <legend className="mb-3 text-body-lg font-semibold">{t.chooseAnswer}</legend>
         <ul className="flex flex-col gap-3">
           {q.options.map((o, i) => {
-            const isAnswer = i === q.answer
+            const isAnswer = i === assessment?.answer
             const picked = chosen === i
             return (
               <li key={i}>
                 <button
                   type="button"
                   aria-pressed={picked}
-                  disabled={chosen !== null}
+                  disabled={chosen !== null || submitting}
                   onClick={() => choose(i)}
                   className={cn(
                     "flex min-h-16 w-full items-center gap-4 rounded-lg border-2 bg-card px-4 py-3 text-left text-body-lg transition-colors",
@@ -319,9 +270,9 @@ function Session({ trade }: { trade: CoachTrade }) {
       {chosen !== null && (
         <div ref={feedbackRef} tabIndex={-1} role="status" className={cn("rounded-xl border-2 p-5", correct ? "border-verified-border bg-verified-soft" : "border-risk-border bg-risk-soft")}>
           <p className={cn("text-h3", correct ? "text-verified" : "text-risk")}>
-            {correct ? t.correct : fill(t.wrong, { answer: q.options[q.answer][lang] })}
+            {correct ? t.correct : fill(t.wrong, { answer: q.options[assessment!.answer][lang] })}
           </p>
-          <p className="mt-2 text-body-lg">{q.explain[lang]}</p>
+          <p className="mt-2 text-body-lg">{assessment?.explain[lang]}</p>
           <Button size="lg" className="mt-4 w-full sm:w-auto" onClick={next}>
             {index + 1 >= total ? t.finish : t.next}
             <ArrowRight aria-hidden="true" className="size-5" />

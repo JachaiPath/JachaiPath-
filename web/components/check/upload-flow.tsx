@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { api, isApiError } from "@/lib/api"
-import { giveConsent, hasConsent, savePreview } from "@/lib/client-store"
+import { giveConsent, hasConsent, rememberOwner, savePreview } from "@/lib/client-store"
 import { fill } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/client"
 import { useSection } from "@/lib/i18n/section-client"
@@ -39,6 +39,7 @@ export function UploadFlow() {
   const [picked, setPicked] = useState<Picked | null>(null)
   const [pasting, setPasting] = useState(false)
   const [text, setText] = useState("")
+  const [keepPreview, setKeepPreview] = useState(false)
   const [keep, setKeep] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,8 +68,9 @@ export function UploadFlow() {
     setBusy(true)
     setError(null)
     try {
-      const { checkId } = await api.startCheck(input)
-      savePreview(checkId, preview)
+      const { checkId, deleteToken } = await api.startCheck(input)
+      if (deleteToken) rememberOwner(checkId, deleteToken)
+      if (keepPreview || preview.kind === "sample") savePreview(checkId, preview)
       router.push(`/${lang}/check/${checkId}`)
     } catch (e) {
       setError(explain(e))
@@ -234,6 +236,13 @@ export function UploadFlow() {
             {t.upload.dropHere}
           </p>
         </div>
+      )}
+
+      {(pasting || picked) && (
+        <label className="flex min-h-12 items-center gap-3">
+          <input type="checkbox" checked={keepPreview} onChange={(e) => setKeepPreview(e.target.checked)} />
+          {t.upload.keepPreview}
+        </label>
       )}
 
       {pasting && !picked && (
