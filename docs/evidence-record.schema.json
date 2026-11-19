@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:jachaipath:evidence-record:v1",
+  "title": "JachaiPath evidence record",
+  "description": "Stored for every check (evidence_records.record). Produced by api/app/pipeline/runner.py. Holds no worker identity: input text is redacted.",
+  "type": "object",
+  "required": ["checkId", "createdAt", "completedAt", "engine", "input", "extracted", "ruleVersions", "steps", "signals", "missing", "notes", "sources", "verdict", "modelCalls"],
+  "$defs": {
+    "localized": {"type": "object", "required": ["bn", "en"], "properties": {"bn": {"type": "string"}, "en": {"type": "string"}}},
+    "source": {
+      "type": "object",
+      "required": ["id", "name", "url", "sourceDate", "verified", "demo"],
+      "properties": {
+        "id": {"type": "string"}, "name": {"$ref": "#/$defs/localized"}, "url": {"type": ["string", "null"]},
+        "sourceDate": {"type": "string"}, "verified": {"type": "boolean"}, "demo": {"type": "boolean"}, "note": {"type": ["string", "null"]}
+      }
+    },
+    "rule": {
+      "type": "object", "required": ["table", "ruleId"],
+      "properties": {"table": {"type": "string"}, "ruleId": {"type": "string"}, "rowVersion": {"type": ["integer", "null"]}, "tableVersion": {"type": ["integer", "null"]}}
+    },
+    "signal": {
+      "type": "object", "required": ["code", "severity", "title", "reason"],
+      "properties": {
+        "code": {"type": "string"}, "severity": {"enum": ["high", "note"]},
+        "title": {"$ref": "#/$defs/localized"}, "reason": {"$ref": "#/$defs/localized"},
+        "rule": {"$ref": "#/$defs/rule"}, "source": {"$ref": "#/$defs/source"},
+        "matched": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "missing": {"type": "object", "required": ["code", "title", "action"], "properties": {"code": {"type": "string"}, "title": {"$ref": "#/$defs/localized"}, "action": {"$ref": "#/$defs/localized"}}},
+    "field": {"type": "object", "required": ["value", "confidence", "method"], "properties": {"value": {}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "method": {"type": "string"}, "snippet": {"type": "string"}, "display": {"oneOf": [{"$ref": "#/$defs/localized"}, {"type": "null"}]}}}
+  },
+  "properties": {
+    "checkId": {"type": "string"},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "completedAt": {"type": "string", "format": "date-time"},
+    "engine": {"type": "object", "properties": {"version": {"type": "string"}, "decisionTable": {"type": "string"}, "extractor": {"type": "string"}}},
+    "demoMode": {"type": "boolean"},
+    "input": {
+      "type": "object",
+      "properties": {
+        "kind": {"enum": ["image", "pdf", "text", "sample"]}, "sampleId": {"type": ["string", "null"]}, "locale": {"type": "string"},
+        "text": {"type": "string", "description": "Redacted text that was read"}, "textChars": {"type": "integer"}, "imageKept": {"type": "boolean"},
+        "redactions": {"type": "object", "properties": {"phones": {"type": "integer"}, "ids": {"type": "integer"}, "passports": {"type": "integer"}}}
+      }
+    },
+    "extracted": {"type": "object", "additionalProperties": {"$ref": "#/$defs/field"}},
+    "ruleVersions": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["step", "outcome"],
+        "properties": {
+          "step": {"enum": ["read_image", "find_agency", "check_licence", "check_cost", "check_route", "check_wording"]},
+          "outcome": {"enum": ["ok", "warning", "missing"]},
+          "signals": {"type": "array", "items": {"$ref": "#/$defs/signal"}},
+          "missing": {"type": "array", "items": {"$ref": "#/$defs/missing"}},
+          "notes": {"type": "array"}, "card": {"type": "object"},
+          "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+          "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}}
+        }
+      }
+    },
+    "signals": {"type": "array", "items": {"$ref": "#/$defs/signal"}},
+    "missing": {"type": "array", "items": {"$ref": "#/$defs/missing"}},
+    "notes": {"type": "array"},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+    "verdict": {
+      "type": "object", "required": ["state", "rule", "decisionTable"],
+      "properties": {"state": {"enum": ["verified", "could_not_verify", "high_risk"]}, "rule": {"enum": ["V1", "V2", "V3"]}, "decisionTable": {"type": "string"}, "signalCount": {"type": "integer"}, "missingCount": {"type": "integer"}}
+    },
+    "modelCalls": {"type": "array", "items": {"type": "object", "properties": {"kind": {"type": "string"}, "model": {"type": "string"}, "version": {"type": "string"}, "latencyMs": {"type": "integer"}, "outcome": {"type": "string"}}}}
+  }
+}

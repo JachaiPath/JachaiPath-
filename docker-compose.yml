@@ -1,0 +1,58 @@
+# JachaiPath: web + API + PostgreSQL.
+#   cp .env.example .env    (then set JP_SECRET_KEY and POSTGRES_PASSWORD)
+#   docker compose up --build
+#   open http://localhost:3000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: jachaipath
+      POSTGRES_USER: jachaipath
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jachaipath -d jachaipath"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://jachaipath:${POSTGRES_PASSWORD}@db:5432/jachaipath
+      JP_SECRET_KEY: ${JP_SECRET_KEY:?set JP_SECRET_KEY in .env}
+      JP_DEMO_MODE: ${JP_DEMO_MODE:-1}
+      JP_COOKIE_SECURE: ${JP_COOKIE_SECURE:-0}
+      JP_OTP_REQUIRED: ${JP_OTP_REQUIRED:-0}
+      JP_RETENTION_DAYS: ${JP_RETENTION_DAYS:-30}
+      JP_SMTP_HOST: ${JP_SMTP_HOST:-}
+      JP_LLM_URL: ${JP_LLM_URL:-}
+      JP_LLM_MODEL: ${JP_LLM_MODEL:-}
+    volumes:
+      - api-var:/var/jachaipath
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:8000
+        NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-true}
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  api-var:

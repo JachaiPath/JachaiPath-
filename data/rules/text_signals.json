@@ -1,0 +1,183 @@
+{
+  "table": "text_signals",
+  "version": 1,
+  "thresholds": {
+    "medium": 2,
+    "high": 5
+  },
+  "rows": [
+    {
+      "row_key": "TS-URGENCY",
+      "weight": 2,
+      "patterns": [
+        "আজকেই",
+        "আজই",
+        "এখনই",
+        "জরুরি",
+        "within 3 days",
+        "within 24 hours",
+        "urgent"
+      ],
+      "title": {
+        "bn": "তাড়াহুড়ো করতে বলা",
+        "en": "Pressure to act fast"
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    },
+    {
+      "row_key": "TS-LIMITED",
+      "weight": 1,
+      "patterns": [
+        "সিট কম",
+        "সীমিত আসন",
+        "শেষ সুযোগ",
+        "limited seats",
+        "last chance"
+      ],
+      "title": {
+        "bn": "আসন কম বলে চাপ",
+        "en": "\"Limited seats\" pressure"
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    },
+    {
+      "row_key": "TS-SECRECY",
+      "weight": 3,
+      "patterns": [
+        "কাউকে বলবেন না",
+        "গোপন রাখুন",
+        "don't tell",
+        "do not tell anyone"
+      ],
+      "title": {
+        "bn": "গোপন রাখতে বলা",
+        "en": "Asked to keep it secret"
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    },
+    {
+      "row_key": "TS-ADVANCE",
+      "weight": 2,
+      "patterns": [
+        "টাকা পাঠান",
+        "অগ্রিম",
+        "মোবাইল ব্যাংকিংয়ে",
+        "নগদে",
+        "cash only",
+        "advance payment",
+        "pay 50%",
+        "pay now"
+      ],
+      "title": {
+        "bn": "আগে টাকা চাওয়া",
+        "en": "Money asked for up front"
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    },
+    {
+      "row_key": "TS-GUARANTEE",
+      "weight": 2,
+      "patterns": [
+        "১০০% গ্যারান্টি",
+        "100% guarantee",
+        "guaranteed visa",
+        "গ্যারান্টি"
+      ],
+      "title": {
+        "bn": "নিশ্চিত চাকরির প্রতিশ্রুতি",
+        "en": "Guaranteed job or visa promised"
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    },
+    {
+      "row_key": "TS-NO-EXPERIENCE",
+      "weight": 1,
+      "patterns": [
+        "অভিজ্ঞতা লাগবে না",
+        "no experience needed",
+        "no experience required"
+      ],
+      "title": {
+        "bn": "অভিজ্ঞতা লাগবে না বলা",
+        "en": "\"No experience needed\""
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    },
+    {
+      "row_key": "TS-FREE-VISA",
+      "weight": 2,
+      "patterns": [
+        "ফ্রি ভিসা",
+        "free visa"
+      ],
+      "title": {
+        "bn": "ফ্রি ভিসার কথা",
+        "en": "\"Free visa\" mentioned"
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    }
+  ]
+}

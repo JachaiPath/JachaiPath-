@@ -1,0 +1,48 @@
+{
+  "code": "SA",
+  "name": {
+    "bn": "সৌদি আরব",
+    "en": "Saudi Arabia"
+  },
+  "aliases": [
+    "saudi arabia",
+    "saudi",
+    "ksa",
+    "সৌদি আরব",
+    "সৌদি"
+  ],
+  "currency": "SAR",
+  "currency_words": [
+    "sar",
+    "riyal",
+    "riyals",
+    "সৌদি রিয়াল",
+    "রিয়াল"
+  ],
+  "cost_ceiling": {
+    "amount_bdt": 165000,
+    "source_name": {
+      "bn": "সরকার নির্ধারিত সর্বোচ্চ অভিবাসন ব্যয় (সার্কুলার)",
+      "en": "Government-fixed maximum migration cost (circular)"
+    },
+    "source_url": null,
+    "source_date": "2026-11-01",
+    "verified": false,
+    "entered_by": "context-block",
+    "demo": false,
+    "note": "[VERIFY against the original circular] Set verified to true only after checking it."
+  },
+  "exchange_rate": {
+    "bdt_per_unit": 32.5,
+    "source_name": {
+      "bn": "বাংলাদেশ ব্যাংকের বিনিময় হার (আনুমানিক)",
+      "en": "Bangladesh Bank exchange rate (approximate)"
+    },
+    "source_url": null,
+    "source_date": "2026-11-15",
+    "verified": false,
+    "entered_by": "seed",
+    "demo": false,
+    "note": "[VERIFY] Approximate value entered for the demo. Replace with the Bangladesh Bank rate for the check date."
+  }
+}

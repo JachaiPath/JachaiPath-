@@ -1,0 +1,6 @@
+.env
+api/.venv/
+api/var/
+**/__pycache__/
+*.pyc
+docs/results.json

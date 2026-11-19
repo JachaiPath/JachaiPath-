@@ -1,0 +1,95 @@
+{
+  "table": "route_rules",
+  "version": 1,
+  "rows": [
+    {
+      "row_key": "RR-VISIT-VISA",
+      "severity": "high",
+      "patterns": [
+        "visit visa",
+        "tourist visa",
+        "ভিজিট ভিসা",
+        "ট্যুরিস্ট ভিসা",
+        "ভ্রমণ ভিসা"
+      ],
+      "title": {
+        "bn": "কাজের জন্য ভিজিট ভিসা",
+        "en": "Visit visa offered for a job"
+      },
+      "reason": {
+        "bn": "অফারে কাজের জন্য ভিজিট বা ট্যুরিস্ট ভিসার কথা আছে। বিদেশে চাকরির জন্য সাধারণত কাজের ভিসা লাগে।",
+        "en": "The offer mentions a visit or tourist visa for a job. Jobs abroad normally need a work visa."
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "[VERIFY] Link the official embassy or ministry advisory that supports this rule."
+    },
+    {
+      "row_key": "RR-VISA-AFTER-ARRIVAL",
+      "severity": "high",
+      "patterns": [
+        "গিয়ে কাজের ভিসা",
+        "পরে কাজের ভিসা",
+        "গিয়ে ভিসা",
+        "visa after arrival",
+        "convert to work visa",
+        "work permit after arrival"
+      ],
+      "title": {
+        "bn": "পৌঁছানোর পরে কাজের ভিসার প্রতিশ্রুতি",
+        "en": "Work visa promised after arrival"
+      },
+      "reason": {
+        "bn": "অফারে বলা হয়েছে বিদেশে পৌঁছানোর পরে কাজের ভিসা হবে। যাওয়ার আগেই কাজের ভিসা হাতে আছে কি না দেখে নিন।",
+        "en": "The offer says the work visa will be arranged after you arrive. Make sure you hold a work visa before you travel."
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "[VERIFY] Link the official advisory that supports this rule."
+    },
+    {
+      "row_key": "RR-SEA-TRANSIT",
+      "severity": "high",
+      "patterns": [
+        "ট্রানজিট",
+        "transit visa",
+        "by sea",
+        "by boat",
+        "নৌকায়",
+        "সাগর পথে"
+      ],
+      "title": {
+        "bn": "অন্য দেশ বা সাগর পথে যাত্রা",
+        "en": "Route through another country or by sea"
+      },
+      "reason": {
+        "bn": "অফারে অন্য দেশ হয়ে বা সাগর পথে যাওয়ার কথা আছে। এমন পথে যাত্রা বিপজ্জনক হতে পারে।",
+        "en": "The offer mentions travelling through another country or by sea. Routes like this can be dangerous."
+      },
+      "source_name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-12",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "[VERIFY] Link the official advisory that supports this rule."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "table": "complaint_channels",
+  "version": 1,
+  "rows": [
+    {
+      "row_key": "CH-HOTLINE",
+      "kind": "phone",
+      "value": "16135",
+      "name": {
+        "bn": "সরকারি অভিবাসী হেল্পলাইন",
+        "en": "Government migrant helpline"
+      },
+      "source_name": {
+        "bn": "প্রকল্পের প্রসঙ্গ নথি",
+        "en": "Project context document"
+      },
+      "source_url": null,
+      "source_date": "2026-11-15",
+      "verified": false,
+      "entered_by": "context-block",
+      "demo": false,
+      "note": "[VERIFY] Confirm the number, its name and opening hours before showing it publicly."
+    },
+    {
+      "row_key": "CH-BMET-ONLINE",
+      "kind": "web",
+      "value": null,
+      "name": {
+        "bn": "বিএমইটি অনলাইন অভিযোগ",
+        "en": "BMET online complaint module"
+      },
+      "source_name": {
+        "bn": "প্রকল্পের প্রসঙ্গ নথি",
+        "en": "Project context document"
+      },
+      "source_url": null,
+      "source_date": "2026-11-15",
+      "verified": false,
+      "entered_by": "context-block",
+      "demo": false,
+      "note": "[VERIFY] Add the official URL."
+    }
+  ]
+}

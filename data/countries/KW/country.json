@@ -1,0 +1,32 @@
+{
+  "code": "KW",
+  "name": {
+    "bn": "কুয়েত",
+    "en": "Kuwait"
+  },
+  "aliases": [
+    "kuwait",
+    "কুয়েত"
+  ],
+  "currency": "KWD",
+  "currency_words": [
+    "kwd",
+    "dinar",
+    "দিনার"
+  ],
+  "cost_ceiling": null,
+  "exchange_rate": {
+    "bdt_per_unit": 398.0,
+    "source_name": {
+      "bn": "বাংলাদেশ ব্যাংকের বিনিময় হার (আনুমানিক)",
+      "en": "Bangladesh Bank exchange rate (approximate)"
+    },
+    "source_url": null,
+    "source_date": "2026-11-15",
+    "verified": false,
+    "entered_by": "seed",
+    "demo": false,
+    "note": "[VERIFY] Approximate value entered for the demo. Replace with the Bangladesh Bank rate for the check date."
+  },
+  "cost_ceiling_note": "[FILL IN] No ceiling entered yet. Checks for this country return 'Could not verify' for cost."
+}

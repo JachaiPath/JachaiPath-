@@ -1,0 +1,630 @@
+{
+  "table": "licence_snapshot",
+  "version": 1,
+  "rows": [
+    {
+      "row_key": "AG-001",
+      "agency_id": "AG-001",
+      "name_en": "Alpha Demo Recruiting",
+      "name_bn": "আলফা ডেমো রিক্রুটিং",
+      "licence_number": "RL-D0142",
+      "status": "active",
+      "district": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-002",
+      "agency_id": "AG-002",
+      "name_en": "Beta Demo Overseas Ltd.",
+      "name_bn": "বিটা ডেমো ওভারসিজ",
+      "licence_number": "RL-D0377",
+      "status": "suspended",
+      "district": {
+        "en": "Chattogram",
+        "bn": "চট্টগ্রাম"
+      },
+      "division": {
+        "en": "Chattogram",
+        "bn": "চট্টগ্রাম"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-003",
+      "agency_id": "AG-003",
+      "name_en": "Gamma Demo Manpower",
+      "name_bn": "গামা ডেমো ম্যানপাওয়ার",
+      "licence_number": "RL-D0215",
+      "status": "active",
+      "district": {
+        "en": "Cumilla",
+        "bn": "কুমিল্লা"
+      },
+      "division": {
+        "en": "Chattogram",
+        "bn": "চট্টগ্রাম"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-004",
+      "agency_id": "AG-004",
+      "name_en": "Delta Demo Travels",
+      "name_bn": "ডেল্টা ডেমো ট্রাভেলস",
+      "licence_number": "RL-D0508",
+      "status": "active",
+      "district": {
+        "en": "Sylhet",
+        "bn": "সিলেট"
+      },
+      "division": {
+        "en": "Sylhet",
+        "bn": "সিলেট"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-005",
+      "agency_id": "AG-005",
+      "name_en": "Epsilon Demo International",
+      "name_bn": "এপসিলন ডেমো ইন্টারন্যাশনাল",
+      "licence_number": "RL-D0611",
+      "status": "active",
+      "district": {
+        "en": "Tangail",
+        "bn": "টাঙ্গাইল"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-006",
+      "agency_id": "AG-006",
+      "name_en": "Zeta Demo Employment Services",
+      "name_bn": "জিটা ডেমো এমপ্লয়মেন্ট সার্ভিসেস",
+      "licence_number": "RL-D0723",
+      "status": "active",
+      "district": {
+        "en": "Brahmanbaria",
+        "bn": "ব্রাহ্মণবাড়িয়া"
+      },
+      "division": {
+        "en": "Chattogram",
+        "bn": "চট্টগ্রাম"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-007",
+      "agency_id": "AG-007",
+      "name_en": "Eta Demo Recruiting",
+      "name_bn": "ইটা ডেমো রিক্রুটিং",
+      "licence_number": "RL-D0834",
+      "status": "active",
+      "district": {
+        "en": "Noakhali",
+        "bn": "নোয়াখালী"
+      },
+      "division": {
+        "en": "Chattogram",
+        "bn": "চট্টগ্রাম"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-008",
+      "agency_id": "AG-008",
+      "name_en": "Theta Demo Overseas",
+      "name_bn": "থিটা ডেমো ওভারসিজ",
+      "licence_number": "RL-D0946",
+      "status": "active",
+      "district": {
+        "en": "Chandpur",
+        "bn": "চাঁদপুর"
+      },
+      "division": {
+        "en": "Chattogram",
+        "bn": "চট্টগ্রাম"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-009",
+      "agency_id": "AG-009",
+      "name_en": "Iota Demo Manpower",
+      "name_bn": "আয়োটা ডেমো ম্যানপাওয়ার",
+      "licence_number": "RL-D1057",
+      "status": "active",
+      "district": {
+        "en": "Mymensingh",
+        "bn": "ময়মনসিংহ"
+      },
+      "division": {
+        "en": "Mymensingh",
+        "bn": "ময়মনসিংহ"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-010",
+      "agency_id": "AG-010",
+      "name_en": "Kappa Demo Travels",
+      "name_bn": "কাপা ডেমো ট্রাভেলস",
+      "licence_number": "RL-D1168",
+      "status": "cancelled",
+      "district": {
+        "en": "Narayanganj",
+        "bn": "নারায়ণগঞ্জ"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-011",
+      "agency_id": "AG-011",
+      "name_en": "Lambda Demo International",
+      "name_bn": "ল্যাম্বডা ডেমো ইন্টারন্যাশনাল",
+      "licence_number": "RL-D1279",
+      "status": "active",
+      "district": {
+        "en": "Gazipur",
+        "bn": "গাজীপুর"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-012",
+      "agency_id": "AG-012",
+      "name_en": "Mu Demo Employment Services",
+      "name_bn": "মিউ ডেমো এমপ্লয়মেন্ট সার্ভিসেস",
+      "licence_number": "RL-D1381",
+      "status": "active",
+      "district": {
+        "en": "Feni",
+        "bn": "ফেনী"
+      },
+      "division": {
+        "en": "Chattogram",
+        "bn": "চট্টগ্রাম"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-013",
+      "agency_id": "AG-013",
+      "name_en": "Nu Demo Recruiting",
+      "name_bn": "নিউ ডেমো রিক্রুটিং",
+      "licence_number": "RL-D1492",
+      "status": "active",
+      "district": {
+        "en": "Kishoreganj",
+        "bn": "কিশোরগঞ্জ"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-014",
+      "agency_id": "AG-014",
+      "name_en": "Xi Demo Overseas",
+      "name_bn": "জাই ডেমো ওভারসিজ",
+      "licence_number": "RL-D1503",
+      "status": "active",
+      "district": {
+        "en": "Munshiganj",
+        "bn": "মুন্সীগঞ্জ"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-015",
+      "agency_id": "AG-015",
+      "name_en": "Omicron Demo Manpower",
+      "name_bn": "ওমিক্রন ডেমো ম্যানপাওয়ার",
+      "licence_number": "RL-D1614",
+      "status": "active",
+      "district": {
+        "en": "Rajshahi",
+        "bn": "রাজশাহী"
+      },
+      "division": {
+        "en": "Rajshahi",
+        "bn": "রাজশাহী"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-016",
+      "agency_id": "AG-016",
+      "name_en": "Pi Demo Travels",
+      "name_bn": "পাই ডেমো ট্রাভেলস",
+      "licence_number": "RL-D1725",
+      "status": "active",
+      "district": {
+        "en": "Khulna",
+        "bn": "খুলনা"
+      },
+      "division": {
+        "en": "Khulna",
+        "bn": "খুলনা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-017",
+      "agency_id": "AG-017",
+      "name_en": "Rho Demo International",
+      "name_bn": "রো ডেমো ইন্টারন্যাশনাল",
+      "licence_number": "RL-D1836",
+      "status": "active",
+      "district": {
+        "en": "Jashore",
+        "bn": "যশোর"
+      },
+      "division": {
+        "en": "Khulna",
+        "bn": "খুলনা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-018",
+      "agency_id": "AG-018",
+      "name_en": "Sigma Demo Employment Services",
+      "name_bn": "সিগমা ডেমো এমপ্লয়মেন্ট সার্ভিসেস",
+      "licence_number": "RL-D1947",
+      "status": "expired",
+      "district": {
+        "en": "Bogura",
+        "bn": "বগুড়া"
+      },
+      "division": {
+        "en": "Rajshahi",
+        "bn": "রাজশাহী"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-019",
+      "agency_id": "AG-019",
+      "name_en": "Tau Demo Recruiting",
+      "name_bn": "টাউ ডেমো রিক্রুটিং",
+      "licence_number": "RL-D2058",
+      "status": "active",
+      "district": {
+        "en": "Rangpur",
+        "bn": "রংপুর"
+      },
+      "division": {
+        "en": "Rangpur",
+        "bn": "রংপুর"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-020",
+      "agency_id": "AG-020",
+      "name_en": "Upsilon Demo Overseas",
+      "name_bn": "আপসিলন ডেমো ওভারসিজ",
+      "licence_number": "RL-D2169",
+      "status": "active",
+      "district": {
+        "en": "Barishal",
+        "bn": "বরিশাল"
+      },
+      "division": {
+        "en": "Barishal",
+        "bn": "বরিশাল"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-021",
+      "agency_id": "AG-021",
+      "name_en": "Phi Demo Manpower",
+      "name_bn": "ফাই ডেমো ম্যানপাওয়ার",
+      "licence_number": "RL-D2271",
+      "status": "suspended",
+      "district": {
+        "en": "Moulvibazar",
+        "bn": "মৌলভীবাজার"
+      },
+      "division": {
+        "en": "Sylhet",
+        "bn": "সিলেট"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-022",
+      "agency_id": "AG-022",
+      "name_en": "Chi Demo Travels",
+      "name_bn": "কাই ডেমো ট্রাভেলস",
+      "licence_number": "RL-D2382",
+      "status": "active",
+      "district": {
+        "en": "Habiganj",
+        "bn": "হবিগঞ্জ"
+      },
+      "division": {
+        "en": "Sylhet",
+        "bn": "সিলেট"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-023",
+      "agency_id": "AG-023",
+      "name_en": "Psi Demo International",
+      "name_bn": "সাই ডেমো ইন্টারন্যাশনাল",
+      "licence_number": "RL-D2493",
+      "status": "active",
+      "district": {
+        "en": "Narsingdi",
+        "bn": "নরসিংদী"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    },
+    {
+      "row_key": "AG-024",
+      "agency_id": "AG-024",
+      "name_en": "Omega Demo Employment Services",
+      "name_bn": "ওমেগা ডেমো এমপ্লয়মেন্ট সার্ভিসেস",
+      "licence_number": "RL-D2504",
+      "status": "active",
+      "district": {
+        "en": "Faridpur",
+        "bn": "ফরিদপুর"
+      },
+      "division": {
+        "en": "Dhaka",
+        "bn": "ঢাকা"
+      },
+      "source_name": {
+        "bn": "ডেমো লাইসেন্স তালিকা (কাল্পনিক এজেন্সি)",
+        "en": "Demo licence snapshot (fictional agencies)"
+      },
+      "source_url": null,
+      "source_date": "2026-11-10",
+      "verified": false,
+      "entered_by": "seed",
+      "demo": true,
+      "note": "Fictional row. The real snapshot comes from the Overseas Employment Platform agent list [VERIFY URL and scraping terms]."
+    }
+  ]
+}

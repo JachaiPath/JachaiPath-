@@ -1,0 +1,279 @@
+{
+  "id": "electrician",
+  "name": {
+    "bn": "ইলেকট্রিশিয়ান",
+    "en": "Electrician"
+  },
+  "test": {
+    "bn": "সৌদি দক্ষতা যাচাই পরীক্ষা",
+    "en": "Saudi skill verification test"
+  },
+  "disclaimer": {
+    "bn": "এটি অনানুষ্ঠানিক অনুশীলন। প্রশ্নগুলো ডেমো, আসল পরীক্ষার প্রশ্ন নয়।",
+    "en": "Unofficial practice. These are demo questions, not questions from the real test."
+  },
+  "source_note": "[VERIFY] Align topics with the official test blueprint for this trade before any public use.",
+  "demo": true,
+  "questions": [
+    {
+      "id": "el-01",
+      "prompt": {
+        "bn": "কোনো লাইনে কাজ শুরুর আগে প্রথমে কী করবেন?",
+        "en": "What must you do first before working on a circuit?"
+      },
+      "options": [
+        {
+          "bn": "বিদ্যুৎ বন্ধ করে নিশ্চিত হবেন যে লাইন বন্ধ",
+          "en": "Switch off the power and confirm it is off"
+        },
+        {
+          "bn": "শুধু গ্লাভস পরবেন",
+          "en": "Only put on gloves"
+        },
+        {
+          "bn": "তাড়াতাড়ি কাজ সারবেন",
+          "en": "Finish the job quickly"
+        }
+      ],
+      "answer": 0,
+      "explain": {
+        "bn": "আগে বিদ্যুৎ বন্ধ করুন, তারপর মিটার দিয়ে দেখে নিন লাইনে বিদ্যুৎ নেই।",
+        "en": "Switch the power off, then test with a meter that the line is dead."
+      }
+    },
+    {
+      "id": "el-02",
+      "prompt": {
+        "bn": "ভোল্টেজ মাপার যন্ত্র কোনটি?",
+        "en": "Which tool measures voltage?"
+      },
+      "options": [
+        {
+          "bn": "মাল্টিমিটার",
+          "en": "Multimeter"
+        },
+        {
+          "bn": "হাতুড়ি",
+          "en": "Hammer"
+        },
+        {
+          "bn": "মাপার ফিতা",
+          "en": "Measuring tape"
+        }
+      ],
+      "answer": 0,
+      "explain": {
+        "bn": "মাল্টিমিটার দিয়ে ভোল্টেজ, কারেন্ট ও রেজিস্ট্যান্স মাপা যায়।",
+        "en": "A multimeter measures voltage, current and resistance."
+      }
+    },
+    {
+      "id": "el-03",
+      "prompt": {
+        "bn": "কারেন্ট কোন এককে মাপা হয়?",
+        "en": "What unit is current measured in?"
+      },
+      "options": [
+        {
+          "bn": "ভোল্ট",
+          "en": "Volt"
+        },
+        {
+          "bn": "অ্যাম্পিয়ার",
+          "en": "Ampere"
+        },
+        {
+          "bn": "ওয়াট",
+          "en": "Watt"
+        }
+      ],
+      "answer": 1,
+      "explain": {
+        "bn": "কারেন্টের একক অ্যাম্পিয়ার।",
+        "en": "Current is measured in amperes."
+      }
+    },
+    {
+      "id": "el-04",
+      "prompt": {
+        "bn": "আর্থ তারের কাজ কী?",
+        "en": "What is the earth (ground) wire for?"
+      },
+      "options": [
+        {
+          "bn": "আলো বেশি উজ্জ্বল করা",
+          "en": "Making lights brighter"
+        },
+        {
+          "bn": "ত্রুটির কারেন্ট নিরাপদে মাটিতে পাঠানো",
+          "en": "Carrying fault current safely to the ground"
+        },
+        {
+          "bn": "বিদ্যুৎ বাঁচানো",
+          "en": "Saving electricity"
+        }
+      ],
+      "answer": 1,
+      "explain": {
+        "bn": "আর্থ তার ত্রুটির সময় কারেন্টকে মাটিতে পাঠিয়ে শক থেকে বাঁচায়।",
+        "en": "The earth wire sends fault current to the ground and protects people from shocks."
+      }
+    },
+    {
+      "id": "el-05",
+      "prompt": {
+        "bn": "সার্কিট ব্রেকার কী করে?",
+        "en": "What does a circuit breaker do?"
+      },
+      "options": [
+        {
+          "bn": "ওভারলোড বা ত্রুটিতে বিদ্যুৎ কেটে দেয়",
+          "en": "Cuts the power on overload or a fault"
+        },
+        {
+          "bn": "ভোল্টেজ বাড়ায়",
+          "en": "Raises the voltage"
+        },
+        {
+          "bn": "বিদ্যুৎ জমা রাখে",
+          "en": "Stores electricity"
+        }
+      ],
+      "answer": 0,
+      "explain": {
+        "bn": "ব্রেকার বেশি কারেন্ট বা ত্রুটি হলে লাইন বন্ধ করে দেয়।",
+        "en": "A breaker switches the line off when too much current flows or there is a fault."
+      }
+    },
+    {
+      "id": "el-06",
+      "prompt": {
+        "bn": "কোনটি ভালো বিদ্যুৎ পরিবাহী?",
+        "en": "Which of these is a good conductor?"
+      },
+      "options": [
+        {
+          "bn": "রাবার",
+          "en": "Rubber"
+        },
+        {
+          "bn": "প্লাস্টিক",
+          "en": "Plastic"
+        },
+        {
+          "bn": "তামা",
+          "en": "Copper"
+        }
+      ],
+      "answer": 2,
+      "explain": {
+        "bn": "তামা বিদ্যুৎ ভালোভাবে পরিবহন করে, তাই তারে তামা ব্যবহার হয়।",
+        "en": "Copper conducts electricity well, which is why wires use it."
+      }
+    },
+    {
+      "id": "el-07",
+      "prompt": {
+        "bn": "ইনসুলেশন টেপ কী কাজে লাগে?",
+        "en": "What is insulation tape used for?"
+      },
+      "options": [
+        {
+          "bn": "খোলা তারের জোড়া ঢাকতে",
+          "en": "Covering bare wire joints"
+        },
+        {
+          "bn": "কারেন্ট মাপতে",
+          "en": "Measuring current"
+        },
+        {
+          "bn": "ভারী তার ছাদে ঝোলাতে",
+          "en": "Hanging heavy cables from the ceiling"
+        }
+      ],
+      "answer": 0,
+      "explain": {
+        "bn": "খোলা জোড়া ঢেকে রাখলে শক ও শর্ট সার্কিটের ঝুঁকি কমে।",
+        "en": "Covering bare joints lowers the risk of shocks and short circuits."
+      }
+    },
+    {
+      "id": "el-08",
+      "prompt": {
+        "bn": "বৈদ্যুতিক কাজে কোন সুরক্ষা সরঞ্জাম ঠিক?",
+        "en": "Which protective equipment is right for electrical work?"
+      },
+      "options": [
+        {
+          "bn": "ভেজা কাপড়ের গ্লাভস",
+          "en": "Wet cloth gloves"
+        },
+        {
+          "bn": "ইনসুলেটেড গ্লাভস ও সেফটি জুতা",
+          "en": "Insulated gloves and safety shoes"
+        },
+        {
+          "bn": "ধাতুর ব্রেসলেট",
+          "en": "A metal bracelet"
+        }
+      ],
+      "answer": 1,
+      "explain": {
+        "bn": "ইনসুলেটেড গ্লাভস ও জুতা শরীর দিয়ে কারেন্ট যাওয়া আটকায়। ভেজা বা ধাতব জিনিস বিপজ্জনক।",
+        "en": "Insulated gloves and shoes stop current passing through you. Wet or metal items are dangerous."
+      }
+    },
+    {
+      "id": "el-09",
+      "prompt": {
+        "bn": "বৈদ্যুতিক শক্তির (পাওয়ার) একক কী?",
+        "en": "What is the unit of electrical power?"
+      },
+      "options": [
+        {
+          "bn": "ওয়াট",
+          "en": "Watt"
+        },
+        {
+          "bn": "ওহম",
+          "en": "Ohm"
+        },
+        {
+          "bn": "মিটার",
+          "en": "Metre"
+        }
+      ],
+      "answer": 0,
+      "explain": {
+        "bn": "পাওয়ারের একক ওয়াট।",
+        "en": "Power is measured in watts."
+      }
+    },
+    {
+      "id": "el-10",
+      "prompt": {
+        "bn": "কেউ বিদ্যুতে শক খেলে প্রথমে কী করবেন?",
+        "en": "If someone gets an electric shock, what do you do first?"
+      },
+      "options": [
+        {
+          "bn": "খালি হাতে টেনে সরাবেন",
+          "en": "Pull them away with bare hands"
+        },
+        {
+          "bn": "গায়ে পানি ঢালবেন",
+          "en": "Pour water on them"
+        },
+        {
+          "bn": "ছোঁয়ার আগে বিদ্যুতের উৎস বন্ধ করবেন",
+          "en": "Switch off the power source before touching them"
+        }
+      ],
+      "answer": 2,
+      "explain": {
+        "bn": "আগে বিদ্যুৎ বন্ধ করুন, না হলে আপনিও শক খেতে পারেন। তারপর সাহায্য ডাকুন।",
+        "en": "Switch off the power first or you may get a shock too. Then call for help."
+      }
+    }
+  ]
+}

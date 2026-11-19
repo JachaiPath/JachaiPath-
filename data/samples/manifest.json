@@ -1,0 +1,6 @@
+{
+  "sample-sa-electrician": { "image": "social-post-sa.webp", "quality": "ok", "blur_score": 1928.9 },
+  "sample-my-factory": { "image": "offer-letter-my.webp", "quality": "ok", "blur_score": 2593.1 },
+  "sample-qa-driver": { "image": "chat-qa.webp", "quality": "ok", "blur_score": 1752.8 },
+  "sample-blurry-permit": { "image": "permit-blurry.webp", "quality": "blurry", "blur_score": 75.5 }
+}
