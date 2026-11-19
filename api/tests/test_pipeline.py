@@ -135,3 +135,23 @@ def test_ocr_confused_licence_digits(client):
     ev2 = run_text(client, "Licence RL-DO999. Saudi Arabia")["evidence"]
     assert "licence_not_found" not in {s["code"] for s in ev2["signals"]}
     assert "licence_unclear" in {m["code"] for m in ev2["missing"]}
+
+
+def test_fuzzy_licence_match_from_ocr_is_could_not_verify(client):
+    """L3b: an OCR read one character off a listed number never produces high-risk on its own."""
+    from .conftest import png_bytes
+
+    text = "Padma Overseas Ltd\nLicence RL-D0143\nSaudi Arabia electrician"
+    r = client.post("/v1/checks", data={"consent": "true"},
+                    files={"file": ("p.png", png_bytes("x", ocr_text=text), "image/png")})
+    ev = client.get(f"/v1/checks/{r.json()['checkId']}").json()["evidence"]
+    lic = next(s for s in ev["steps"] if s["step"] == "check_licence")
+    assert lic["card"]["method"] == "licence_fuzzy"
+    assert lic["card"]["nearMatches"][0]["licenceNumber"] == "RL-D0142"
+    assert "licence_near_match" in {m["code"] for m in ev["missing"]}
+    assert "licence_not_found" not in {s["code"] for s in ev["signals"]}
+
+
+def test_typed_licence_one_digit_off_is_still_not_found(client):
+    ev = run_text(client, "Padma Overseas Ltd. Licence RL-D0143. Saudi Arabia.")["evidence"]
+    assert "licence_not_found" in {s["code"] for s in ev["signals"]}

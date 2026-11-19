@@ -63,6 +63,7 @@ class Field:
 @dataclass
 class Extraction:
     fields: dict[str, Field] = field(default_factory=dict)
+    source_quality: float = 1.0  # 1.0 = typed/pasted text; < 1 = read by OCR (can contain misreads)
 
     def get(self, key: str) -> Field | None:
         f = self.fields.get(key)
@@ -91,7 +92,7 @@ def normalise_licence(letter: str | None, digits: str) -> str:
 
 def extract(text: str, countries: dict[str, Country], licence_rows: list[dict], quality: float = 1.0) -> Extraction:
     """`quality` scales every confidence: 1.0 for typed/pasted text, the OCR mean otherwise."""
-    out = Extraction()
+    out = Extraction(source_quality=max(0.0, min(1.0, quality)))
     raw = nfc(text)
     asc = ascii_digits(raw)
     low = asc.lower()

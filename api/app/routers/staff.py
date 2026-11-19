@@ -19,7 +19,9 @@ from ..db import get_db
 from ..models import Agency, Appeal, Check, EvidenceRecord, User, utcnow
 from ..rbac import require
 from ..rules_store import current_rows, source_ref
-from ..pipeline.fingerprint import distance
+from ..config import settings
+from ..pipeline import cluster
+from ..pipeline.text import norm
 
 router = APIRouter(prefix="/v1/staff", tags=["staff"])
 STATES = ("verified", "could_not_verify", "high_risk")
@@ -213,24 +215,35 @@ def evidence(check_id: str, request: Request, user: User = Depends(require("evid
 @router.get("/network")
 def network(days: int = Query(84, ge=1, le=366), _: User = Depends(require("network", "view")),
             db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Ads with high-risk signals, linked when they share a phone number (keyed
-    hash) or a near-identical text template (SimHash distance <= 6)."""
+    """Ads with high-risk signals, linked when they share a phone number (keyed hash), the same
+    agency (licence match, or the same agency name as written when there is no match), or a
+    near-duplicate text (SimHash, embedding cosine or character n-grams: pipeline/cluster.py)."""
     checks = [c for c in _done_checks(db, utcnow() - timedelta(days=days)) if c.verdict_state == "high_risk"]
     names = {a.id: a for a in db.scalars(select(Agency))}
     lic = _licence_rows(db)
+    records = {e.check_id: e.record for e in db.scalars(
+        select(EvidenceRecord).where(EvidenceRecord.check_id.in_([c.id for c in checks])))} if checks else {}
 
-    # cluster near-identical templates
-    reps: list[str] = []
-    rep_of: dict[str, str] = {}
-    for t in sorted({c.template_hash for c in checks if c.template_hash}):
-        rep = next((r for r in reps if distance(r, t) <= 6), None)
-        if rep is None:
-            reps.append(t)
-            rep = t
-        rep_of[t] = rep
+    items = [cluster.Item(c.id, c.template_hash, c.embedding, c.embedding_model,
+                          (records.get(c.id) or {}).get("input", {}).get("text") or "") for c in checks]
+    group_of, link_counts = cluster.groups(items)
+
+    def written_name(c: Check) -> str | None:
+        f = ((records.get(c.id) or {}).get("extracted") or {}).get("agency_name") or {}
+        v = f.get("value") if f.get("confidence", 0) >= 0.6 else None
+        return norm(v) if isinstance(v, str) and len(norm(v)) >= 4 else None
+
+    raw_names: dict[str, str] = {}
+    for c in checks:
+        n = written_name(c)
+        if n and not c.agency_id:
+            raw_names.setdefault(n, ((records.get(c.id) or {}).get("extracted") or {})["agency_name"]["value"])
 
     def entity(c: Check) -> str:
-        return f"agency:{c.agency_id}" if c.agency_id else f"ad:{c.id}"
+        if c.agency_id:
+            return f"agency:{c.agency_id}"
+        n = written_name(c)
+        return f"agency-name:{n}" if n else f"ad:{c.id}"
 
     ident_members: dict[str, set[str]] = defaultdict(set)
     ident_ads: Counter = Counter()
@@ -238,10 +251,9 @@ def network(days: int = Query(84, ge=1, le=366), _: User = Depends(require("netw
         for h in c.phone_hashes or []:
             ident_members[f"phone:{h}"].add(entity(c))
             ident_ads[f"phone:{h}"] += 1
-        if c.template_hash:
-            k = f"template:{rep_of[c.template_hash]}"
-            ident_members[k].add(entity(c))
-            ident_ads[k] += 1
+        k = f"template:{group_of[c.id]}"
+        ident_members[k].add(entity(c))
+        ident_ads[k] += 1
     shared = {k: v for k, v in ident_members.items() if len(v) >= 2}
 
     ad_counts = Counter(entity(c) for c in checks)
@@ -260,7 +272,11 @@ def network(days: int = Query(84, ge=1, le=366), _: User = Depends(require("netw
             edges.append({"source": m, "target": ident})
             if m not in seen:
                 seen.add(m)
-                if m.startswith("agency:"):
+                if m.startswith("agency-name:"):
+                    written = raw_names.get(m.split(":", 1)[1], m.split(":", 1)[1])
+                    nodes.append({"id": m, "kind": "agency", "label": {"bn": written, "en": written},
+                                  "ads": ad_counts[m], "status": None, "matchedBy": "name_as_written"})
+                elif m.startswith("agency:"):
                     a = names.get(m.split(":", 1)[1])
                     row = lic.get(a.id) if a else None
                     nodes.append({"id": m, "kind": "agency", "label": {"bn": a.name_bn, "en": a.name_en} if a else {"bn": m, "en": m},
@@ -294,7 +310,9 @@ def network(days: int = Query(84, ge=1, le=366), _: User = Depends(require("netw
                          "templates": sum(1 for m in members if m["kind"] == "template"),
                          "ads": sum(m["ads"] for m in members if m["kind"] in {"agency", "ad"})})
     return {"nodes": nodes, "edges": edges, "clusters": clusters, "periodDays": days,
-            "demo": any(c.demo for c in checks)}
+            "demo": any(c.demo for c in checks), "textLinks": dict(link_counts),
+            "thresholds": {"simhashMax": cluster.SIMHASH_MAX, "embeddingCosineMin": settings.cluster_embed_min,
+                           "charNgramJaccardMin": settings.cluster_ngram_min}}
 
 
 # ---------------------------------------------------------------- appeals

@@ -13,19 +13,22 @@ import secrets
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import audit, passport, ratelimit
+from .. import audit, jobs, passport, ratelimit
 from ..config import settings
 from ..db import get_db
 from ..models import Appeal, Check, Complaint, EvidenceRecord, RevokedCredential
 from ..privacy import redact
 from ..rules_store import current_rows, source_ref
 from ..security import client_ip, keyed_hash
+from ..pipeline import coach as coach_match
 from ..pipeline import complaint as complaint_builder
+from ..pipeline import speech
 from ..pipeline.runner import Payload, initial_steps, sample_manifest, submit
 
 router = APIRouter(prefix="/v1", tags=["public"])
@@ -139,6 +142,7 @@ def delete_my_data(check_id: str, request: Request, db: Session = Depends(get_db
         db.flush()
     db.delete(check)
     db.commit()
+    speech.delete_check_audio(check_id)
     audit.record(db, None, "privacy.delete_my_data", "check", check_id, request=request, actor_email="worker")
     return {"deleted": True}
 
@@ -152,6 +156,43 @@ def complaint(check_id: str, lang: str = "bn", db: Session = Depends(get_db)) ->
     channels = [{"key": r.row_key, "kind": r.data.get("kind"), "value": r.data.get("value"),
                  "name": r.data.get("name"), "source": source_ref(r)} for r in current_rows(db, "complaint_channels")]
     return complaint_builder.build(ev.record, "en" if lang == "en" else "bn", channels)
+
+
+# ---------------------------------------------------------------- audio
+AUDIO_WAIT_S = 120  # gpu: missing clips are synthesised by the worker (cached afterwards)
+
+
+def _audio_response(result: dict[str, Any], build) -> Any:
+    if "missing" in result and settings.model_profile == "gpu":
+        # The worker has the TTS model: make the missing clips, then join again.
+        jobs.run("tts", {"sentences": [[t, l] for t, l in result["missingPairs"]]}, wait_s=AUDIO_WAIT_S)
+        result = build()
+    if "path" in result:
+        path = result["path"]
+        return FileResponse(path, media_type="audio/mpeg" if path.suffix == ".mp3" else "audio/wav",
+                            headers={"Cache-Control": "private, max-age=3600"})
+    return JSONResponse(status_code=409, content={
+        "detail": "audio_clip_missing", "message": result["message"], "missingClips": len(result["missing"]),
+        "tts": result.get("tts")})
+
+
+def _with_pairs(result: dict[str, Any], lang: str) -> dict[str, Any]:
+    if "missing" in result:
+        result["missingPairs"] = [(t, lang) for t in result["missing"]]
+    return result
+
+
+@router.get("/checks/{check_id}/audio", response_model=None)
+def check_audio(check_id: str, lang: str = "bn", db: Session = Depends(get_db)):
+    """The verdict read aloud (fixed sentences from cached clips). All or nothing: if any clip is
+    missing, 409 with a clear message, never audio that leaves a warning out."""
+    check = _check_or_404(db, check_id)
+    ev = db.get(EvidenceRecord, check.id)
+    if check.status != "done" or not ev:
+        raise HTTPException(409, detail="check_not_finished")
+    lang = "en" if lang == "en" else "bn"
+    build = lambda: _with_pairs(speech.check_audio(check.id, ev.record, lang), lang)  # noqa: E731
+    return _audio_response(build(), build)
 
 
 class ComplaintEvent(BaseModel):
@@ -218,6 +259,77 @@ def trade(trade_id: str) -> dict[str, Any]:
     if not t:
         raise HTTPException(404, detail="not_found")
     return t
+
+
+def _question(trade_id: str, qid: str) -> dict[str, Any]:
+    t = _trades().get(trade_id)
+    q = next((q for q in (t or {}).get("questions", []) if q["id"] == qid), None)
+    if not q:
+        raise HTTPException(404, detail="not_found")
+    return q
+
+
+@router.get("/coach/trades/{trade_id}/questions/{qid}/audio", response_model=None)
+def question_audio(trade_id: str, qid: str, lang: str = "bn"):
+    q = _question(trade_id, qid)
+    lang = "en" if lang == "en" else "bn"
+    lines = speech.question_sentences(q, lang)
+    build = lambda: _with_pairs(speech.sentences_audio(lines, lang, f"{trade_id}-{qid}-{lang}"), lang)  # noqa: E731
+    return _audio_response(build(), build)
+
+
+AUDIO_MAGIC = (b"RIFF", b"OggS", b"ID3", bytes([0xFF, 0xFB]), bytes([0xFF, 0xF3]), bytes([0xFF, 0xF2]),
+               bytes([0x1A, 0x45, 0xDF, 0xA3]), b"fLaC")  # wav, ogg/opus, mp3, webm/mkv, flac
+STT_WAIT_S = 90
+MAX_ANSWER_AUDIO_MB = 5
+
+
+def _looks_like_audio(data: bytes) -> bool:
+    from ..ml.mockdata import AUDIO_PREFIX
+
+    return (data.startswith(AUDIO_MAGIC) or data[4:8] == b"ftyp"
+            or (settings.model_profile == "mock" and data.startswith(AUDIO_PREFIX)))
+
+
+@router.post("/coach/trades/{trade_id}/questions/{qid}/answer")
+async def answer_question(trade_id: str, qid: str, request: Request, choice: int | None = Form(None),
+                          file: UploadFile | None = File(None), lang: str = Form("bn")) -> dict[str, Any]:
+    """Score one practice answer: a tapped option (`choice`) or a spoken answer (`file`, any common
+    audio format). Spoken answers go through speech-to-text, then plain-code matching. The
+    recording is deleted right after it is transcribed."""
+    q = _question(trade_id, qid)
+    lang = "en" if lang == "en" else "bn"
+    options = [o[lang] for o in q["options"]]
+    out: dict[str, Any] = {"questionId": qid, "answer": q["answer"], "explain": q.get("explain"),
+                           "transcript": None, "stt": None, "matchedBy": "choice"}
+    if (choice is None) == (file is None):
+        raise HTTPException(400, detail="send_exactly_one_of_choice_file")
+    if choice is not None:
+        if not 0 <= choice < len(options):
+            raise HTTPException(422, detail="choice_out_of_range")
+        chosen = choice
+    else:
+        _, ip = _keys(request)
+        ratelimit.hit("stt:ip:" + ip, 60, 3600)
+        data = await file.read(MAX_ANSWER_AUDIO_MB * 1024 * 1024 + 1)  # type: ignore[union-attr]
+        if len(data) > MAX_ANSWER_AUDIO_MB * 1024 * 1024:
+            raise HTTPException(413, detail="file_too_large")
+        if not _looks_like_audio(data):
+            raise HTTPException(415, detail="unsupported_audio")
+        path = settings.tmp_dir / f"stt-{secrets.token_urlsafe(9)}.audio"
+        path.write_bytes(data)
+        job = jobs.run("stt", {"path": str(path), "language": lang}, wait_s=STT_WAIT_S)
+        path.unlink(missing_ok=True)
+        res = (job.result or {}) if job and job.status == "done" else {}
+        if res.get("outcome") not in ("ok", "empty"):
+            raise HTTPException(503, detail="speech_unavailable")
+        chosen, scores, how = coach_match.match(res.get("text", ""), options)
+        out.update({"transcript": res.get("text", ""), "matchedBy": how, "scores": scores,
+                    "stt": {"model": res.get("model"), "confidence": res.get("confidence"), "outcome": res.get("outcome")}})
+    out["chosen"] = chosen
+    out["understood"] = chosen is not None
+    out["correct"] = None if chosen is None else chosen == q["answer"]
+    return out
 
 
 # ---------------------------------------------------------------- passport

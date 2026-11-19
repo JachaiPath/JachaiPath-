@@ -34,6 +34,9 @@ MISSING = {
     "licence_unclear": (
         {"bn": "লাইসেন্স নম্বর পরিষ্কার পড়া যায়নি", "en": "The licence number couldn't be read clearly"},
         {"bn": "নম্বরটির কাছ থেকে আরেকটি ছবি তুলুন।", "en": "Take a closer photo of the number."}),
+    "licence_near_match": (
+        {"bn": "লাইসেন্স নম্বরটি তালিকার একটি নম্বরের প্রায় মতো, কিন্তু হুবহু এক নয়", "en": "The licence number is close to one in the list, but not the same"},
+        {"bn": "নম্বরটির কাছ থেকে পরিষ্কার একটি ছবি তুলুন, অথবা নম্বরটি টাইপ করে পাঠান।", "en": "Take a clear close-up of the number, or type the number in."}),
     "licence_source_unverified": (
         {"bn": "লাইসেন্স তালিকার উৎস এখনো যাচাই হয়নি", "en": "The licence list hasn't been verified against its source yet"},
         {"bn": "সরকারি তালিকায় এজেন্সির লাইসেন্স নিজে দেখে নিন।", "en": "Look the agency up in the official list yourself."}),

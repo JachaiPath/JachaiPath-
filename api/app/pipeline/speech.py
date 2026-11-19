@@ -19,6 +19,7 @@ from typing import Any
 from ..config import settings
 from ..ml import registry
 from . import messages as M
+from .coach import SPOKEN_NUMBER
 
 VERDICT = {
     "verified": {"bn": "তথ্য মিলেছে। আমরা যা যা যাচাই করেছি, সব মিলেছে।",
@@ -65,6 +66,7 @@ def all_fixed_sentences(rule_rows: dict[str, list], countries: dict, coach: list
     out: list[tuple[str, str]] = []
     for lang in langs:
         out += [(v[lang], lang) for v in VERDICT.values()] + [(CLOSING[lang], lang), (MISSING_CLIP[lang], lang)]
+        out += [(n, lang) for n in SPOKEN_NUMBER[lang]]
         for title, action in M.MISSING.values():
             out += [(_end(title[lang], lang), lang), (_end(action[lang], lang), lang)]
         for c in countries.values():
@@ -140,3 +142,27 @@ def check_audio(check_id: str, record: dict[str, Any], lang: str) -> dict[str, A
 def delete_check_audio(check_id: str) -> None:
     for p in (settings.audio_dir / "checks").glob(f"{check_id}-*"):
         p.unlink(missing_ok=True)
+
+
+def question_sentences(q: dict[str, Any], lang: str) -> list[str]:
+    out = [_end(q["prompt"][lang], lang)]
+    for i, o in enumerate(q.get("options", [])):
+        out += [SPOKEN_NUMBER[lang][i], _end(o[lang], lang)]
+    return out
+
+
+def sentences_audio(lines: list[str], lang: str, name: str) -> dict[str, Any]:
+    """Join fixed sentences into one file (cached by content). Same all-or-nothing rule."""
+    tts = registry.tts()
+    digest = hashlib.sha256(json.dumps([tts.model_id, settings.tts_voice, lang, lines]).encode()).hexdigest()[:16]
+    d = settings.audio_dir / "joined"
+    d.mkdir(parents=True, exist_ok=True)
+    for ext in (".mp3", ".wav"):
+        hit = d / f"{name}-{digest}{ext}"
+        if hit.exists():
+            return {"path": hit, "cached": True}
+    clips = tts.clips([(s, lang) for s in lines])
+    missing = [c.text for c in clips if c.path is None]
+    if missing:
+        return {"missing": missing, "message": MISSING_CLIP, "tts": tts.name}
+    return {"path": compose([c.path for c in clips], d / f"{name}-{digest}"), "cached": False}  # type: ignore[misc]

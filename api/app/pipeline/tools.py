@@ -64,6 +64,36 @@ def _same_agency(found: str, row: dict) -> float:
 
 
 # ---------------------------------------------------------------- licence
+_OCR_SAME = str.maketrans({"O": "0", "D": "0", "Q": "0", "I": "1", "L": "1", "7": "1", "S": "5", "B": "8", "G": "6", "Z": "2"})
+NEAR_MIN_SCORE = 0.75
+
+
+def _edit_distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def near_licences(found: str, numbers: list[str]) -> list[tuple[str, float]]:
+    """Listed numbers within one edit of `found`, after mapping look-alike characters
+    (0/O/D, 1/I/l/7, 5/S, 8/B, 6/G, 2/Z). -> [(number, match score 0..1)], best first."""
+    def key(x: str) -> str:
+        return x.upper().removeprefix("RL-").translate(_OCR_SAME)
+
+    k = key(found)
+    out = []
+    for n in numbers:
+        d = _edit_distance(k, key(n))
+        if d <= 1:  # d == 0: differs only by look-alike characters
+            score = 0.95 if d == 0 else 1 - d / max(len(k), 1)
+            out.append((n, round(max(0.0, score), 3)))
+    return sorted(out, key=lambda x: -x[1])
+
+
 def licence_lookup(ex: Extraction, snap: Snapshot) -> StepResult:
     """Decision table L (docs/RULES.md): exact licence number match first, then name."""
     res = StepResult("check_licence")
@@ -81,6 +111,17 @@ def licence_lookup(ex: Extraction, snap: Snapshot) -> StepResult:
 
     if lic:
         row = by_number.get(lic.value.upper())
+        near = near_licences(lic.value, list(by_number)) if row is None and ex.source_quality < 1.0 else []
+        near = [(n, sc) for n, sc in near if sc >= NEAR_MIN_SCORE]
+        if row is None and near:  # L3b: OCR read is one character off a listed number -> never high-risk
+            res.card.update({"method": "licence_fuzzy", "confidence": round(lic.confidence, 2), "nearMatches": [
+                {"licenceNumber": n, "score": sc, "name": {"bn": by_number[n].data["name_bn"], "en": by_number[n].data["name_en"]},
+                 "status": by_number[n].data["status"], "statusLabel": M.STATUS[by_number[n].data["status"]]}
+                for n, sc in near[:3]]})
+            res.rules.append({"table": "licence_snapshot", "ruleId": "L3b-near-match",
+                              "tableVersion": snap.versions.get("licence_snapshot")})
+            res.need(M.missing("licence_near_match"))
+            return res
         if row is None:  # L3 / L4
             if lic.confidence >= 0.8:
                 res.flag(M.sig_licence_not_found(lic.value))
