@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JachaiPath (যাচাইপথ)</title>
+  <meta name="description" content="Check an overseas job offer before paying. Bangla and English. Runs in your browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c56a6'/%3E%3Cpath d='M12 7v18M20 7v18' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <div class="brand"><span class="mark" aria-hidden="true"></span><span>JachaiPath <span class="bn">যাচাইপথ</span></span></div>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="bn" aria-pressed="true">বাংলা</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="demo" data-t="demo"></p>
+    <h1 data-t="title"></h1>
+    <p class="lead" data-t="lead"></p>
+
+    <section class="card" aria-labelledby="input-title">
+      <h2 id="input-title" class="sr" data-t="inputTitle"></h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected="true" data-t="tabText"></button>
+        <button type="button" role="tab" id="tab-photo" aria-controls="panel-photo" aria-selected="false" data-t="tabPhoto"></button>
+        <button type="button" role="tab" id="tab-samples" aria-controls="panel-samples" aria-selected="false" data-t="tabSamples"></button>
+      </div>
+      <div id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+        <label for="offer" class="sr" data-t="tabText"></label>
+        <textarea id="offer" rows="7" data-t-placeholder="placeholder"></textarea>
+      </div>
+      <div id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
+        <p class="hint" data-t="photoHint"></p>
+        <label class="file"><input id="photo" type="file" accept="image/*"><span data-t="choosePhoto"></span></label>
+        <img id="preview" alt="" hidden>
+      </div>
+      <div id="panel-samples" role="tabpanel" aria-labelledby="tab-samples" hidden>
+        <p class="hint" data-t="samplesHint"></p>
+        <div id="samples" class="samples"></div>
+      </div>
+      <button id="go" type="button" class="primary" data-t="check"></button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="result" class="result" hidden aria-live="polite"></section>
+
+    <section class="about">
+      <h2 data-t="aboutTitle"></h2>
+      <ul>
+        <li data-t="about1"></li>
+        <li data-t="about2"></li>
+        <li data-t="about3"></li>
+      </ul>
+    </section>
+  </main>
+  <footer class="wrap foot" data-t="foot"></footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

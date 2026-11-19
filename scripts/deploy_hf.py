@@ -1,6 +1,7 @@
 """Publish the committed project as a Hugging Face Docker Space.
 
-    python scripts/deploy_hf.py [--space jachaipath] [--private]
+    python scripts/deploy_hf.py --static [--space jachaipath]   free static Space: rules run in the browser
+    python scripts/deploy_hf.py [--space jachaipath] [--private]  Docker Space (needs Hugging Face PRO)
 
 Uses the Hugging Face login already on this machine (`hf auth login`). Only files tracked by git
 at HEAD are uploaded (never .env, models, var/ or ignored folders), plus deploy/huggingface/Dockerfile
@@ -25,6 +26,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--space", default="jachaipath")
     ap.add_argument("--private", action="store_true")
+    ap.add_argument("--static", action="store_true", help="free static Space (deploy/static-space)")
     args = ap.parse_args()
     from huggingface_hub import HfApi
 
@@ -34,6 +36,17 @@ def main() -> int:
     api = HfApi()
     user = api.whoami()["name"]
     repo_id = f"{user}/{args.space}"
+    if args.static:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_static_space import build
+
+        with tempfile.TemporaryDirectory(prefix="jachaipath-static-") as tmp:
+            site = build(Path(tmp) / "site")
+            api.create_repo(repo_id, repo_type="space", space_sdk="static", private=args.private, exist_ok=True)
+            api.upload_folder(folder_path=str(site), repo_id=repo_id, repo_type="space",
+                              commit_message=f"Deploy JachaiPath light demo {sha}", delete_patterns=["*"])
+        print(f"https://huggingface.co/spaces/{repo_id}")
+        return 0
     with tempfile.TemporaryDirectory(prefix="jachaipath-space-") as tmp:
         stage = Path(tmp)
         archive = subprocess.run(["git", "archive", "--format=tar", "HEAD"], cwd=ROOT, capture_output=True, check=True).stdout

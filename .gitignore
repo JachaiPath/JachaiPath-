@@ -7,3 +7,5 @@ docs/results.json
 models/
 demo-output/
 /Real Dataset/
+
+/deploy/static-space/build/
