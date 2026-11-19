@@ -49,6 +49,7 @@ class Settings:
     smtp_host: str | None = None
     smtp_from: str = "no-reply@jachaipath.test"
     # ---- model layer (app/ml). See .env.example for every variable.
+    demo_staff: bool = True  # demo mode also creates the four published demo staff accounts
     model_profile: str = "cpu"  # gpu | cpu | mock
     models_dir: Path = ROOT_DIR / "models"
     llm_hosted: bool = False  # True if LLM_URL is a hosted (non-local) service: images are then never sent to it
@@ -133,6 +134,7 @@ def load_settings() -> Settings:
         tesseract_cmd=os.environ.get("JP_TESSERACT_CMD") or None,
         smtp_host=os.environ.get("JP_SMTP_HOST") or None,
         smtp_from=os.environ.get("JP_SMTP_FROM", "no-reply@jachaipath.test"),
+        demo_staff=_bool("JP_DEMO_STAFF", True),
         model_profile=_profile(),
         models_dir=Path(os.environ.get("MODELS_DIR") or ROOT_DIR / "models"),
         llm_hosted=_bool("LLM_HOSTED", False),

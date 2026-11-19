@@ -22,7 +22,11 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Frame-Options", value: "DENY" },
+          // FRAME_ANCESTORS (build time) lets a host page embed the app, e.g. a Hugging Face Space;
+          // otherwise no site may frame it.
+          process.env.FRAME_ANCESTORS
+            ? { key: "Content-Security-Policy", value: `frame-ancestors ${process.env.FRAME_ANCESTORS}` }
+            : { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
         ],
       },

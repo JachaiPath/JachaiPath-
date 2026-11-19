@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function SignInPage() {
   return (
     <Suspense fallback={null}>
-      <SignIn demoMode={isDemoMode} />
+      <SignIn demoMode={isDemoMode && process.env.NEXT_PUBLIC_DEMO_STAFF !== "false"} />
     </Suspense>
   )
 }

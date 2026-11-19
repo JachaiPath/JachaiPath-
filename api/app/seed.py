@@ -101,7 +101,7 @@ def seed_access(db: Session) -> None:
     for key, value in {"retention_days": settings.retention_days, "otp_required": settings.otp_required}.items():
         if not db.get(Setting, key):
             db.add(Setting(key=key, value=value))
-    if settings.demo_mode and not db.scalar(select(func.count()).select_from(User)):
+    if settings.demo_mode and settings.demo_staff and not db.scalar(select(func.count()).select_from(User)):
         for email, name, role, pw in DEMO_USERS:
             db.add(User(email=email, display_name=name, role=role, password_hash=hash_password(pw),
                         active=True, otp_enabled=False, demo=True))

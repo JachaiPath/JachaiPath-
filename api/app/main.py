@@ -6,6 +6,7 @@ Docs: http://localhost:8000/docs
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -86,6 +87,9 @@ async def lifespan(_: FastAPI):
     retention_sweep()
     stop = threading.Event()
     threading.Thread(target=_retention_loop, args=(stop,), daemon=True).start()
+    if not jobs.external() and os.environ.get("JP_PRELOAD") == "1":
+        # single-container deployments (inline jobs): load the resident models in the background
+        threading.Thread(target=registry.preload, daemon=True).start()
     cmd, version, langs = tesseract_info()
     log.info("JachaiPath API ready (demo=%s, profile=%s, tesseract=%s %s)", settings.demo_mode,
              settings.model_profile, bool(cmd), "+".join(l for l in langs if l in {"ben", "eng"}))
