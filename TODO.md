@@ -100,6 +100,8 @@ Gate: enabled sources are traceable; model limits are measured and honestly refl
 - [ ] R10 Run actual image, scanned/text PDF and pasted-text checks against the release stack with evidence and deletion verification.
 
 All four input paths passed on the local CPU showcase stack, including deletion and subsequent 404s. Repeat on the selected public deployment before release.
+
+2026-11-20, live static Space (huggingface.co/spaces/kajoldebnath01/jachaipath, build 3626587; `web/scripts/static-space-check.mjs`, Edge, 360 px): sample → High-risk signals; pasted text → High-risk signals; photo (offer-letter-my.webp, in-browser tesseract.js read licence RL-D0377 and the pressure phrases) → High-risk signals; no page errors. The static Space does not accept PDFs and stores nothing, so the PDF and deletion checks still need the full app on a Docker Space or VM.
 - [ ] R11 Complete profile restart/fallback, concurrent-load and rate-limit checks; use one API process until a shared limiter is implemented.
 - [ ] R12 Reconcile README, PRD, DEPLOYMENT, REAL_VS_MOCK, DATA_SOURCES, MODEL_CARD, GAP_REPORT and data/labelled/README with final behavior.
 - [ ] R13 Conduct target-user usability and privacy/source reviews; name support, correction, deletion and source-refresh owners.
