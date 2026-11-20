@@ -28,7 +28,11 @@ def main() -> int:
     ap.add_argument("--private", action="store_true")
     ap.add_argument("--static", action="store_true", help="free static Space (deploy/static-space)")
     args = ap.parse_args()
-    from huggingface_hub import HfApi
+    try:
+        from huggingface_hub import HfApi
+    except ImportError:
+        sys.exit("huggingface_hub is not installed for this Python. Run it with the API's environment\n"
+                 "(api/.venv/Scripts/python scripts/deploy_hf.py ...) or `pip install huggingface_hub` first.")
 
     if subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip():
         sys.exit("commit your changes first: the Space is built from a clean commit")

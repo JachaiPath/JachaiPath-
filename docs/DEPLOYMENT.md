@@ -27,6 +27,17 @@ Open [/bn](http://localhost:3000/bn) or [/en](http://localhost:3000/en). Choose 
 
 Use the matching profile and model directory in `.env`. Prepare the models using the project’s [model setup instructions](../README.md) before starting the worker. CPU uses `docker compose up --build -d`. GPU uses `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build -d` on a supported NVIDIA Docker host. Check `/api/ready` and inspect `/api/health` for optional model availability.
 
+## Hugging Face Spaces (public demo)
+Log in once with `hf auth login`, commit your changes (the script refuses a dirty tree), then run with a Python that has `huggingface_hub` (the API venv does):
+
+```powershell
+api\.venv\Scripts\python scripts\deploy_hf.py --static   # free: rules run in the browser (Pyodide + tesseract.js)
+api\.venv\Scripts\python scripts\deploy_hf.py            # full app, one Docker container (cpu profile)
+```
+
+- **Static Space:** free and fast. It has no server models, no staff area and no saved results, so "Could not verify" appears more often.
+- **Docker Space:** the full app (llama.cpp, FastAPI and Next.js in one container, SQLite in `/tmp`, which resets on restart). The Docker build downloads the cpu-profile models and takes a long time. On this account, Docker Spaces need Hugging Face PRO or paid hardware.
+
 ## A low-cost cloud host
 Any small VM with Docker works: 2 vCPU and 4 GB RAM are enough for the API with OCR (an estimate, not load-tested).
 1. Create the VM in a region that meets data-location requirements. Bangladesh law on where data may be stored is [VERIFY], so get legal advice before storing real data abroad.
