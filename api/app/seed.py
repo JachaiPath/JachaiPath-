@@ -12,13 +12,13 @@ import random
 import secrets
 from datetime import timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from .config import settings
 from .countries import all_countries
 from .models import (Agency, Appeal, Check, EvidenceRecord, Permission, Role, RuleRow, RuleVersion, Setting,
-                     User, utcnow)
+                     StaffSession, User, utcnow)
 from .rbac import MATRIX, ROLES
 from .security import hash_password, keyed_hash
 
@@ -105,6 +105,14 @@ def seed_access(db: Session) -> None:
         for email, name, role, pw in DEMO_USERS:
             db.add(User(email=email, display_name=name, role=role, password_hash=hash_password(pw),
                         active=True, otp_enabled=False, demo=True))
+    if not (settings.demo_mode and settings.demo_staff):
+        # A database first started in demo mode still holds accounts whose passwords are published.
+        published = {email for email, *_ in DEMO_USERS}
+        for u in db.scalars(select(User).where(User.demo.is_(True), User.active.is_(True))):
+            if u.email in published:
+                u.active = False
+                db.execute(update(StaffSession).where(StaffSession.user_id == u.id,
+                                                      StaffSession.revoked_at.is_(None)).values(revoked_at=utcnow()))
     db.commit()
 
 

@@ -79,9 +79,11 @@ def keyed_hash(value: str, length: int = 16) -> str:
 
 def client_ip(request: Request) -> str:
     if settings.trust_proxy:
-        fwd = request.headers.get("x-forwarded-for")
+        # The right-most entry is the one added by our own web server (web/serve.mjs);
+        # entries to its left can be written by the client and are ignored.
+        fwd = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
         if fwd:
-            return fwd.split(",")[0].strip()
+            return fwd[-1]
     return request.client.host if request.client else "unknown"
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 from datetime import datetime
 from typing import Any
 
@@ -12,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import audit
+from ..csvutil import safe_row
 from ..db import get_db
 from ..models import AuditLog, RuleRow, RuleVersion, Setting, User
 from ..rbac import ACTIONS, MATRIX, MODULES, ROLES, require
@@ -201,10 +203,17 @@ def _audit_query(actor: str, action: str, entity: str, date_from: str, date_to: 
     if entity:
         q = q.where(AuditLog.entity == entity)
     if date_from:
-        q = q.where(AuditLog.ts >= datetime.fromisoformat(date_from))
+        q = q.where(AuditLog.ts >= _date(date_from, "from"))
     if date_to:
-        q = q.where(AuditLog.ts < datetime.fromisoformat(date_to))
+        q = q.where(AuditLog.ts < _date(date_to, "to"))
     return q
+
+
+def _date(value: str, name: str) -> datetime:
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        raise HTTPException(422, detail=f"{name} must be an ISO date, e.g. 2026-11-20") from None
 
 
 def _audit_out(r: AuditLog) -> dict[str, Any]:
@@ -237,8 +246,9 @@ def audit_export(request: Request, actor: str = "", action: str = "", entity: st
     w = csv.writer(buf)
     w.writerow(["id", "ts", "actor_email", "actor_role", "action", "entity", "entity_id", "before", "after", "hash"])
     for r in db.scalars(_audit_query(actor, action, entity, date_from, date_to).order_by(AuditLog.id)):
-        w.writerow([r.id, r.ts.isoformat(), r.actor_email, r.actor_role, r.action, r.entity, r.entity_id,
-                    r.before, r.after, r.hash])
+        w.writerow(safe_row([r.id, r.ts.isoformat(), r.actor_email, r.actor_role, r.action, r.entity, r.entity_id,
+                             None if r.before is None else json.dumps(r.before, ensure_ascii=False),
+                             None if r.after is None else json.dumps(r.after, ensure_ascii=False), r.hash]))
     audit.record(db, user, "audit.export", "audit", None, request=request)
     return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="jachaipath-audit.csv"'})

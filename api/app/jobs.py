@@ -39,7 +39,8 @@ _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="job")
 def work_lock(kind: str, key: str | int, timeout: float = -1) -> FileLock:
     # Bounded lock files on the same shared volume as the job inputs. The OS
     # releases a lock if its owner dies, including during a long model call.
-    slot = hashlib.sha256(str(key).encode()).hexdigest()[:3]
+    # 65,536 slots: two unrelated checks rarely share one (they used to share 4,096).
+    slot = hashlib.sha256(str(key).encode()).hexdigest()[:4]
     return FileLock(settings.var_dir / f"{kind}-{slot}.lock", timeout=timeout)
 
 

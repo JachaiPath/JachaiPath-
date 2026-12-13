@@ -38,6 +38,9 @@ def _otp_required(db: Session, user: User) -> bool:
     return bool(s and s.value) or user.otp_enabled
 
 
+_DUMMY_HASH = hash_password(secrets.token_urlsafe(24))
+
+
 class LoginIn(BaseModel):
     email: str = Field(max_length=254)
     password: str = Field(max_length=200)
@@ -46,10 +49,17 @@ class LoginIn(BaseModel):
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)) -> dict[str, Any]:
     email = body.email.strip().lower()
-    ratelimit.hit("login:" + keyed_hash("ip:" + client_ip(request)), settings.rate_login_per_ip_15min, 900)
-    ratelimit.hit("login:acct:" + keyed_hash(email), settings.rate_login_per_ip_15min, 900)
+    ip = client_ip(request)
+    limit = settings.rate_login_per_ip_15min
+    ratelimit.hit("login:" + keyed_hash("ip:" + ip), limit, 900)
+    # Per account and address, so one address cannot lock a staff member out; plus a much higher
+    # account-wide cap against guessing spread over many addresses.
+    ratelimit.hit("login:acct-ip:" + keyed_hash(email + "|" + ip), limit, 900)
+    ratelimit.hit("login:acct:" + keyed_hash(email), limit * 10, 900)
     user = db.scalar(select(User).where(func.lower(User.email) == email))
-    if not user or not user.active or not verify_password(body.password, user.password_hash):
+    # Always run scrypt, so the response time does not reveal which emails are staff accounts.
+    stored = user.password_hash if user else _DUMMY_HASH
+    if not verify_password(body.password, stored) or not user or not user.active:
         audit.record(db, None, "auth.login_failed", "user", None, request=request, actor_email=email)
         raise HTTPException(401, detail="invalid_credentials")
     if _otp_required(db, user):

@@ -102,6 +102,8 @@ services:
         API_INTERNAL_URL: http://api:8000
         NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-true}
     image: jachaipath-web
+    environment:
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:

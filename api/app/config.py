@@ -49,7 +49,9 @@ class Settings:
     smtp_host: str | None = None
     smtp_from: str = "no-reply@jachaipath.test"
     # ---- model layer (app/ml). See .env.example for every variable.
-    demo_staff: bool = True  # demo mode also creates the four published demo staff accounts
+    # Demo mode also creates the four demo staff accounts whose passwords are in the README.
+    # Off by default on HTTPS deployments (JP_COOKIE_SECURE=1), see _demo_staff().
+    demo_staff: bool = True
     model_profile: str = "cpu"  # gpu | cpu | mock
     models_dir: Path = ROOT_DIR / "models"
     llm_hosted: bool = False  # True if LLM_URL is a hosted (non-local) service: images are then never sent to it
@@ -98,6 +100,17 @@ def _secret(var_dir: Path, demo: bool) -> str:
     return key
 
 
+def _demo_staff(demo: bool) -> bool:
+    """The demo staff passwords are published, so they must never reach a public deployment."""
+    secure = _bool("JP_COOKIE_SECURE", False)
+    wanted = _bool("JP_DEMO_STAFF", demo and not secure)
+    if wanted and secure and not _bool("JP_ALLOW_PUBLISHED_DEMO_STAFF", False):
+        raise RuntimeError("JP_DEMO_STAFF=1 with JP_COOKIE_SECURE=1 would put the published demo staff passwords "
+                           "on a public site. Use JP_DEMO_STAFF=0, or set JP_ALLOW_PUBLISHED_DEMO_STAFF=1 "
+                           "for a private rehearsal.")
+    return demo and wanted
+
+
 PROFILES = ("gpu", "cpu", "mock")
 
 
@@ -123,7 +136,9 @@ def load_settings() -> Settings:
         otp_required=_bool("JP_OTP_REQUIRED", False),
         retention_days=_int("JP_RETENTION_DAYS", 30),
         max_upload_mb=_int("JP_MAX_UPLOAD_MB", 8),
-        trust_proxy=_bool("JP_TRUST_PROXY", True),
+        # Only behind the web server (web/serve.mjs), which sets X-Forwarded-For itself. The API
+        # images turn it on; a directly exposed API must leave it off, or clients pick their own address.
+        trust_proxy=_bool("JP_TRUST_PROXY", False),
         rate_checks_per_device_hour=_int("JP_RATE_CHECKS_DEVICE", 30),
         rate_checks_per_ip_hour=_int("JP_RATE_CHECKS_IP", 120),
         rate_appeals_per_ip_hour=_int("JP_RATE_APPEALS_IP", 10),
@@ -134,7 +149,7 @@ def load_settings() -> Settings:
         tesseract_cmd=os.environ.get("JP_TESSERACT_CMD") or None,
         smtp_host=os.environ.get("JP_SMTP_HOST") or None,
         smtp_from=os.environ.get("JP_SMTP_FROM", "no-reply@jachaipath.test"),
-        demo_staff=_bool("JP_DEMO_STAFF", True),
+        demo_staff=_demo_staff(demo),
         model_profile=_profile(),
         models_dir=Path(os.environ.get("MODELS_DIR") or ROOT_DIR / "models"),
         llm_hosted=_bool("LLM_HOSTED", False),

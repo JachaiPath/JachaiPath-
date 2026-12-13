@@ -10,8 +10,10 @@ import io
 import json
 import os
 import secrets
+import threading
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -37,6 +39,33 @@ from ..pipeline.runner import Payload, initial_steps, sample_manifest, submit
 router = APIRouter(prefix="/v1", tags=["public"])
 SYNC = os.environ.get("JP_SYNC_CHECKS") == "1"
 APPEAL_REASONS = {"wrong_agency", "wrong_amount", "misread", "other"}
+COMPLAINT_CHANNELS = {"copy", "share", "download", "phone", "web", "email"}  # what the web app logs
+APPEAL_CODE_LEN = 10  # 32**10 codes: a reference cannot be guessed
+
+
+LOCK_WAIT_S = 5  # a public request never waits longer than this for a check that is being processed
+# Requests that wait for the worker (speech-to-text, voice) hold a server thread each; cap them so a
+# burst cannot use up the thread pool that every other request needs.
+_SPEECH_WAITS = threading.BoundedSemaphore(int(os.environ.get("JP_MAX_SPEECH_WAITS", "8")))
+
+
+@contextmanager
+def _check_lock(check_id: str, timeout: float = LOCK_WAIT_S) -> Iterator[None]:
+    try:
+        with jobs.work_lock("check", check_id, timeout=timeout):
+            yield
+    except Timeout:
+        raise HTTPException(409, detail="check_busy", headers={"Retry-After": "2"}) from None
+
+
+@contextmanager
+def _speech_slot() -> Iterator[None]:
+    if not _SPEECH_WAITS.acquire(blocking=False):
+        raise HTTPException(503, detail="speech_busy", headers={"Retry-After": "5"})
+    try:
+        yield
+    finally:
+        _SPEECH_WAITS.release()
 
 
 def _keys(request: Request) -> tuple[str, str]:
@@ -66,9 +95,18 @@ async def create_check(
     consent: bool = Form(False),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
+    data = None
+    if file is not None:
+        data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+    # Image checks, file writes and database work are blocking: keep them off the event loop.
+    return await run_in_threadpool(_create_check, request, data, text, sample_id, keep_image, locale, consent, db)
+
+
+def _create_check(request: Request, data: bytes | None, text: str | None, sample_id: str | None, keep_image: bool,
+                  locale: str, consent: bool, db: Session) -> dict[str, str]:
     if not consent:
         raise HTTPException(400, detail="consent_required")
-    given = [x for x in (file, (text or "").strip() or None, sample_id) if x]
+    given = [x for x in (data is not None or None, (text or "").strip() or None, sample_id) if x]
     if len(given) != 1:
         raise HTTPException(400, detail="send_exactly_one_of_file_text_sample")
     _limit_checks(request)
@@ -84,8 +122,7 @@ async def create_check(
             raise HTTPException(413, detail="text_too_long")
         payload, kind = Payload("text", text=text), "text"
     else:
-        assert file is not None
-        data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+        assert data is not None
         if len(data) > settings.max_upload_mb * 1024 * 1024:
             raise HTTPException(413, detail="file_too_large")
         if data[:5] == b"%PDF-":
@@ -133,7 +170,7 @@ def get_check(check_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
 def delete_my_data(check_id: str, request: Request, db: Session = Depends(get_db)) -> dict[str, bool]:
     """Delete my data: the check, its evidence, any kept image and its appeals."""
     try:
-        with jobs.work_lock("check", check_id, timeout=0):
+        with jobs.work_lock("check", check_id, timeout=2):
             check = _check_or_404(db, check_id)
             token = request.headers.get("x-delete-token", "")
             if check.delete_token_hash and not secrets.compare_digest(check.delete_token_hash, sha256(token)):
@@ -169,11 +206,22 @@ def complaint(check_id: str, lang: str = "bn", db: Session = Depends(get_db)) ->
 AUDIO_WAIT_S = 120  # gpu: missing clips are synthesised by the worker (cached afterwards)
 
 
-def _audio_response(result: dict[str, Any], build) -> Any:
-    if "missing" in result and settings.model_profile == "gpu":
-        # The worker has the TTS model: make the missing clips, then join again.
+def _synthesise_missing(result: dict[str, Any]) -> bool:
+    """gpu only: the worker has the TTS model, so ask it for the missing clips (cached afterwards)."""
+    if "missing" not in result or settings.model_profile != "gpu":
+        return False
+    with _speech_slot():
         jobs.run("tts", {"sentences": [[t, l] for t, l in result["missingPairs"]]}, wait_s=AUDIO_WAIT_S)
+    return True
+
+
+def _audio_response(result: dict[str, Any], build) -> Any:
+    if _synthesise_missing(result):
         result = build()
+    return _serve_audio(result)
+
+
+def _serve_audio(result: dict[str, Any]) -> Any:
     if "path" in result:
         path = result["path"]
         return FileResponse(path, media_type="audio/mpeg" if path.suffix == ".mp3" else "audio/wav",
@@ -193,18 +241,31 @@ def _with_pairs(result: dict[str, Any], lang: str) -> dict[str, Any]:
 def check_audio(check_id: str, lang: str = "bn", db: Session = Depends(get_db)):
     """The verdict read aloud (fixed sentences from cached clips). All or nothing: if any clip is
     missing, 409 with a clear message, never audio that leaves a warning out."""
-    with jobs.work_lock("check", check_id):
+    lang = "en" if lang == "en" else "bn"
+
+    def build() -> dict[str, Any]:
         check = _check_or_404(db, check_id)
         ev = db.get(EvidenceRecord, check.id)
         if check.status != "done" or not ev:
             raise HTTPException(409, detail="check_not_finished")
-        lang = "en" if lang == "en" else "bn"
-        build = lambda: _with_pairs(speech.check_audio(check.id, ev.record, lang), lang)  # noqa: E731
-        response = _audio_response(build(), build)
+        return _with_pairs(speech.check_audio(check.id, ev.record, lang), lang)
+
+    def serve(result: dict[str, Any]) -> Any:
+        response = _serve_audio(result)
         if isinstance(response, FileResponse):
             # Read the clip while deletion is excluded. FileResponse would open it later.
             return Response(Path(response.path).read_bytes(), media_type=response.media_type)
         return response
+
+    with _check_lock(check_id):
+        first = build()
+        if "missing" not in first or settings.model_profile != "gpu":
+            return serve(first)
+    # Voice synthesis can take minutes: never hold the check's lock (which deletion needs) meanwhile.
+    _synthesise_missing(first)
+    db.expire_all()  # the check may have been deleted while we waited
+    with _check_lock(check_id):
+        return serve(build())
 
 
 class ComplaintEvent(BaseModel):
@@ -212,8 +273,13 @@ class ComplaintEvent(BaseModel):
 
 
 @router.post("/checks/{check_id}/complaint-events", status_code=201)
-def complaint_event(check_id: str, body: ComplaintEvent, db: Session = Depends(get_db)) -> dict[str, bool]:
-    with jobs.work_lock("check", check_id):
+def complaint_event(check_id: str, body: ComplaintEvent, request: Request,
+                    db: Session = Depends(get_db)) -> dict[str, bool]:
+    if body.channel not in COMPLAINT_CHANNELS:
+        raise HTTPException(422, detail="unknown_channel")
+    _, ip = _keys(request)
+    ratelimit.hit("complaint:ip:" + ip, 120, 3600)  # these counts feed the officer dashboard
+    with _check_lock(check_id):
         _check_or_404(db, check_id)
         db.add(Complaint(check_id=check_id, channel=body.channel))
         db.commit()
@@ -232,9 +298,9 @@ def create_appeal(body: AppealIn, request: Request, db: Session = Depends(get_db
     ratelimit.hit("appeal:ip:" + ip, settings.rate_appeals_per_ip_hour, 3600)
     if body.reason not in APPEAL_REASONS:
         raise HTTPException(422, detail="unknown_reason")
-    with jobs.work_lock("check", body.check_id):
+    with _check_lock(body.check_id):
         check = _check_or_404(db, body.check_id)
-        code = "AP-" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
+        code = "AP-" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(APPEAL_CODE_LEN))
         db.add(Appeal(reference_code=code, check_id=check.id, reason=body.reason,
                       message=redact(body.message).text, status="open", demo=check.demo))
         check.appeal_status = "open"
@@ -243,13 +309,16 @@ def create_appeal(body: AppealIn, request: Request, db: Session = Depends(get_db
 
 
 @router.get("/appeals/{code}")
-def appeal_status(code: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+def appeal_status(code: str, request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
+    _, ip = _keys(request)
+    ratelimit.hit("appeal-lookup:ip:" + ip, 60, 3600)
     a = db.scalar(select(Appeal).where(Appeal.reference_code == code.strip().upper()))
     if not a:
         raise HTTPException(404, detail="not_found")
     return {"referenceCode": a.reference_code, "status": a.status, "createdAt": a.created_at.isoformat(),
             "decidedAt": a.decided_at.isoformat() if a.decided_at else None, "decisionNote": a.decision_note,
-            "checkId": a.check_id}
+            # The reference is not proof of owning the check, so it must not lead to its evidence.
+            "checkId": None}
 
 
 # ---------------------------------------------------------------- coach
@@ -332,7 +401,13 @@ async def answer_question(trade_id: str, qid: str, request: Request, choice: int
             raise HTTPException(415, detail="unsupported_audio")
         path = settings.tmp_dir / f"stt-{secrets.token_urlsafe(9)}.audio"
         path.write_bytes(data)
-        job = await run_in_threadpool(jobs.run, "stt", {"path": str(path), "language": lang}, wait_s=STT_WAIT_S)
+        try:
+            with _speech_slot():
+                job = await run_in_threadpool(jobs.run, "stt", {"path": str(path), "language": lang},
+                                              wait_s=STT_WAIT_S)
+        except HTTPException:
+            path.unlink(missing_ok=True)
+            raise
         res = (job.result or {}) if job and job.status == "done" else {}
         if res.get("outcome") not in ("ok", "empty"):
             raise HTTPException(503, detail="speech_unavailable")
@@ -364,7 +439,18 @@ class VerifyIn(BaseModel):
     presentation: str = Field(max_length=20000)
 
 
+class _RevokedLookup:
+    """Looks up only the presented credential's id instead of loading the whole revocation list."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def __contains__(self, jti: object) -> bool:
+        return isinstance(jti, str) and self.db.get(RevokedCredential, jti) is not None
+
+
 @router.post("/passport/verify")
-def verify_credential(body: VerifyIn, db: Session = Depends(get_db)) -> dict[str, Any]:
-    revoked = set(db.scalars(select(RevokedCredential.jti)))
-    return passport.verify(body.presentation, revoked)
+def verify_credential(body: VerifyIn, request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
+    _, ip = _keys(request)
+    ratelimit.hit("vc-verify:ip:" + ip, 120, 3600)
+    return passport.verify(body.presentation, _RevokedLookup(db))  # type: ignore[arg-type]
