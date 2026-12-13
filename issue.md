@@ -9,7 +9,7 @@ Review date: 2026-12-13. This was a fast read (about 3 minutes) of the API (`api
 | 1 | Published demo Super Admin | **Fixed.** Demo staff are off by default when `JP_COOKIE_SECURE=1`. Asking for them there refuses to start unless `JP_ALLOW_PUBLISHED_DEMO_STAFF=1`. When demo staff are off, existing demo accounts in the database are deactivated and their sessions revoked (`config._demo_staff`, `seed.py`). |
 | 2 | Clients can fake their IP / account lockout | **Fixed.** `web/serve.mjs` rewrites `X-Forwarded-For` before Next sees it, using `TRUSTED_PROXY_HOPS`: 0 for docker-compose, 1 for the Hugging Face Space. The API reads the right-most entry and `JP_TRUST_PROXY` now defaults to off. The login limit is now per account and IP, with a 10× account-wide cap. Checked end to end: plain `server.js` forwarded a spoofed `6.6.6.6`; `serve.mjs` forwarded the real peer. |
 | 3 | CSV formula injection | **Fixed.** `app/csvutil.py` is used by the audit and aggregate exports. Audit `before`/`after` are now written as JSON. |
-| 4 | Shared lock slots | **Partly fixed.** 65,536 slots instead of 4,096. Public requests wait at most 5 s and then return `409 check_busy`; delete waits 2 s. Voice synthesis no longer holds the check lock. The worker still holds the lock for the whole model run; removing that needs a pipeline redesign. |
+| 4 | Shared lock slots | **Fixed.** 65,536 slots instead of 4,096. Public requests wait at most 5 s and then return `409 check_busy`; delete waits 2 s. Voice synthesis no longer holds the check lock. The worker holds a check's lock only to claim and to finish a job, never during model inference. A separate per-job `run` lock tells stale recovery that a job is still live. A check deleted mid-run is noticed when results are saved: no evidence, model calls or kept image are written, and the upload is removed. |
 | 5 | Long blocking STT/TTS waits | **Partly fixed.** At most `JP_MAX_SPEECH_WAITS` (default 8) such waits run per process; beyond that the API returns `503 speech_busy`. The design is still wait-and-poll. |
 | 6 | Blocking work in async `create_check` | **Fixed.** Image checks, file writes and DB work now run in the threadpool. |
 | 7 | Rate limits in memory | **Fixed.** Rate limits are kept in the `rate_limits` table (migration `0004`) with a sliding-window counter and one atomic upsert per hit. They are shared by every API process and kept across restarts. The hourly retention sweep removes old windows. |
@@ -21,12 +21,13 @@ Review date: 2026-12-13. This was a fast read (about 3 minutes) of the API (`api
 | 13 | Login timing | **Fixed.** A dummy scrypt hash is checked for unknown emails. |
 | 14 | TODO.md items | Unchanged. |
 
-Tests: `api/tests/test_hardening.py` adds 12 regression tests. The full suite passes: 92 tests in the mock profile with local SQLite. `cd web && npm run check` passes.
+Tests: `api/tests/test_hardening.py` adds 14 regression tests. The two lock tests fail on the old code. The full suite passes: 94 tests in the mock profile with local SQLite. `cd web && npm run check` passes.
 
 Docker check (mock profile, PostgreSQL, through the web server on :13000):
 - All four containers became healthy, migration `0004` applied, and the demo login and a text check completed.
 - 12 logins, each sending a different faked `X-Forwarded-For`, all landed on one IP key and were blocked once that address reached its limit of 10 attempts.
 - The limit still applied after restarting the API and web containers.
+- Five checks ran through the external worker; the one deleted right after submitting returned 404 and left no job row.
 
 ---
 

@@ -111,3 +111,78 @@ def test_rate_limits_live_in_the_database_and_are_swept(client):
     assert counts == {"unit:key": 3, "unit:other": 1}
     assert ratelimit.sweep(now=time.time() + 3 * ratelimit.MAX_WINDOW_S) == 2
     ratelimit.reset()
+
+
+def _image_check(client, monkeypatch, during_read):
+    """Upload an image check (keep image on) and call `during_read(check_id)` while the pipeline
+    is reading it, i.e. while a model would be running."""
+    from app.pipeline import runner
+
+    from .conftest import png_bytes
+
+    real_read = runner.read
+
+    def read(payload):
+        during_read(payload.path.stem)  # the upload is stored as <check id>.img
+        return real_read(payload)
+
+    monkeypatch.setattr(runner, "read", read)
+    r = client.post("/v1/checks", data={"consent": "true", "keepImage": "true"},
+                    files={"file": ("offer.png", png_bytes(ocr_text="RL-D0142 Saudi Arabia driver"), "image/png")})
+    assert r.status_code == 202, r.text
+    return r.json()
+
+
+def test_check_lock_is_free_while_models_run(client, monkeypatch):
+    from filelock import Timeout
+
+    from app import jobs
+
+    seen = {}
+
+    def during_read(cid):
+        with jobs.work_lock("check", cid, timeout=0):  # deletion and audio are not blocked
+            seen["check_lock_free"] = True
+        with SessionLocal() as db:
+            jid = db.scalar(select(Job.id).where(Job.ref == cid))
+        with pytest.raises(Timeout):  # but stale recovery still sees a live job
+            jobs.work_lock("run", jid, timeout=0).acquire()
+
+    from sqlalchemy import select
+
+    from app.models import Job
+
+    created = _image_check(client, monkeypatch, during_read)
+    assert seen == {"check_lock_free": True}
+    assert client.get(f"/v1/checks/{created['checkId']}").json()["status"] == "done"
+
+
+def test_check_deleted_while_running_leaves_nothing_behind(client, monkeypatch):
+    from sqlalchemy import select
+
+    from app.config import settings
+    from app.models import Check, EvidenceRecord, Job, ModelCall
+    from app.routers import public
+
+    def during_read(cid):
+        # What the worker's "delete my data" does, while the pipeline is mid-run.
+        with SessionLocal() as db:
+            token = db.get(Check, cid).delete_token_hash
+        assert token
+        with SessionLocal() as db:
+            for model in (EvidenceRecord, ModelCall):
+                db.execute(model.__table__.delete().where(model.check_id == cid))
+            db.execute(Job.__table__.delete().where(Job.ref == cid))
+            db.execute(Check.__table__.delete().where(Check.id == cid))
+            db.commit()
+
+    created = _image_check(client, monkeypatch, during_read)
+    cid = created["checkId"]
+    assert public  # the endpoint itself is covered in test_job_privacy
+    with SessionLocal() as db:
+        assert db.get(Check, cid) is None
+        assert db.get(EvidenceRecord, cid) is None
+        assert db.scalar(select(ModelCall.id).where(ModelCall.check_id == cid)) is None
+        assert db.scalar(select(Job.id).where(Job.ref == cid)) is None
+    assert not list(settings.uploads_dir.glob(f"{cid}.*"))  # the kept image was not saved
+    assert not list(settings.tmp_dir.glob(f"{cid}.*"))
