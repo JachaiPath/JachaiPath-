@@ -20,7 +20,7 @@ from sqlalchemy import String, cast, select, text, update
 from .config import settings
 from .db import SessionLocal, engine, migrate
 from .models import Job, Check, OtpChallenge, Setting, StaffSession, utcnow
-from . import jobs
+from . import jobs, ratelimit
 from .ml import registry
 from .ml.tesseract import tesseract_info
 from .routers import admin, public, staff, staff_auth
@@ -59,6 +59,7 @@ def retention_sweep() -> dict[str, int]:
         active_paths = {p.get("path") for p in db.scalars(select(Job.payload).where(
             Job.status.in_(("queued", "running")))) if p}
         db.commit()
+        ratelimit.sweep()
         # stray temp files (a crash mid-check) never outlive an hour
         for f in settings.tmp_dir.glob("*"):
             if str(f) not in active_paths and f.exists() and time.time() - f.stat().st_mtime > 3600:

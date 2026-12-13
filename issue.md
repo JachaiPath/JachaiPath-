@@ -12,7 +12,7 @@ Review date: 2026-12-13. This was a fast read (about 3 minutes) of the API (`api
 | 4 | Shared lock slots | **Partly fixed.** 65,536 slots instead of 4,096. Public requests wait at most 5 s and then return `409 check_busy`; delete waits 2 s. Voice synthesis no longer holds the check lock. The worker still holds the lock for the whole model run; removing that needs a pipeline redesign. |
 | 5 | Long blocking STT/TTS waits | **Partly fixed.** At most `JP_MAX_SPEECH_WAITS` (default 8) such waits run per process; beyond that the API returns `503 speech_busy`. The design is still wait-and-poll. |
 | 6 | Blocking work in async `create_check` | **Fixed.** Image checks, file writes and DB work now run in the threadpool. |
-| 7 | Rate limits in memory | **Open.** Needs a shared store (Redis or a PostgreSQL table plus migration). Acceptable while there is a single API process. |
+| 7 | Rate limits in memory | **Fixed.** Rate limits are kept in the `rate_limits` table (migration `0004`) with a sliding-window counter and one atomic upsert per hit. They are shared by every API process and kept across restarts. The hourly retention sweep removes old windows. |
 | 8 | Super Admin vs. separation of duties | **Open.** Needs a product decision: invite flow or second approver. |
 | 9 | Guessable appeal references | **Fixed.** Codes are 10 characters, lookups are rate-limited (60/h per IP), and the public lookup no longer returns `checkId`. Filing an appeal still needs only the check link. |
 | 10 | Checks without a delete token | **No change, intentional.** Only checks created before delete tokens existed lack a token, so no worker holds one and requiring it would make them impossible to delete. |
@@ -21,7 +21,12 @@ Review date: 2026-12-13. This was a fast read (about 3 minutes) of the API (`api
 | 13 | Login timing | **Fixed.** A dummy scrypt hash is checked for unknown emails. |
 | 14 | TODO.md items | Unchanged. |
 
-Tests: `api/tests/test_hardening.py` adds 11 regression tests. The full suite passes: 91 tests in the mock profile with local SQLite. `cd web && npm run check` passes. The Docker images were not rebuilt.
+Tests: `api/tests/test_hardening.py` adds 12 regression tests. The full suite passes: 92 tests in the mock profile with local SQLite. `cd web && npm run check` passes.
+
+Docker check (mock profile, PostgreSQL, through the web server on :13000):
+- All four containers became healthy, migration `0004` applied, and the demo login and a text check completed.
+- 12 logins, each sending a different faked `X-Forwarded-For`, all landed on one IP key and were blocked once that address reached its limit of 10 attempts.
+- The limit still applied after restarting the API and web containers.
 
 ---
 

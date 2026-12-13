@@ -87,3 +87,27 @@ def test_complaint_channel_must_be_known(client):
     url = f"/v1/checks/{check['id']}/complaint-events"
     assert client.post(url, json={"channel": "copy"}).status_code == 201
     assert client.post(url, json={"channel": "anything"}).status_code == 422
+
+
+def test_rate_limits_live_in_the_database_and_are_swept(client):
+    import time
+
+    from fastapi import HTTPException
+    from sqlalchemy import select
+
+    from app import ratelimit
+    from app.models import RateLimit
+
+    ratelimit.reset()
+    for _ in range(3):
+        ratelimit.hit("unit:key", 3, 60)
+    for _ in range(2):  # refused hits are taken back, so retrying does not extend the block
+        with pytest.raises(HTTPException) as e:
+            ratelimit.hit("unit:key", 3, 60)
+        assert e.value.status_code == 429 and int(e.value.headers["Retry-After"]) >= 1
+    ratelimit.hit("unit:other", 3, 60)  # keys are independent
+    with SessionLocal() as db:  # any process sees the same counts
+        counts = {r.key: r.count for r in db.scalars(select(RateLimit))}
+    assert counts == {"unit:key": 3, "unit:other": 1}
+    assert ratelimit.sweep(now=time.time() + 3 * ratelimit.MAX_WINDOW_S) == 2
+    ratelimit.reset()
