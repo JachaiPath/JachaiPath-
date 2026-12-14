@@ -1,0 +1,778 @@
+{
+ "id": "-dEPinL7qfMC",
+ "status": "done",
+ "steps": [
+  {
+   "id": "read_image",
+   "status": "done",
+   "outcome": "ok"
+  },
+  {
+   "id": "find_agency",
+   "status": "done",
+   "outcome": "missing"
+  },
+  {
+   "id": "check_licence",
+   "status": "done",
+   "outcome": "missing"
+  },
+  {
+   "id": "check_cost",
+   "status": "done",
+   "outcome": "missing"
+  },
+  {
+   "id": "check_route",
+   "status": "done",
+   "outcome": "warning"
+  },
+  {
+   "id": "check_wording",
+   "status": "done",
+   "outcome": "warning"
+  }
+ ],
+ "createdAt": "2026-12-14T12:49:17.522434",
+ "demo": true,
+ "requiresDeleteToken": true,
+ "inputKind": "sample",
+ "sampleId": "sample-qa-driver",
+ "error": null,
+ "appealStatus": null,
+ "evidence": {
+  "checkId": "-dEPinL7qfMC",
+  "createdAt": "2026-12-14T12:49:17.522434+00:00",
+  "completedAt": "2026-12-14T12:49:17.648727+00:00",
+  "engine": {
+   "version": "0.2.0",
+   "decisionTable": "V-1",
+   "modelProfile": "mock",
+   "extractor": "rules+llm"
+  },
+  "demoMode": true,
+  "input": {
+   "kind": "sample",
+   "sampleId": "sample-qa-driver",
+   "locale": "bn",
+   "text": "এজেন্ট ভাই\nঅনলাইন\nভাই, কাতারে ড্রাইভার ভিসা আছে। বেতন ২,০০০ রিয়াল। 10:42\nএখন ভিজিট ভিসায় যাবেন, ওখানে গিয়ে কাজের ভিসা হয়ে যাবে। 10:42\nখরচ কত লাগবে? 10:45\n৩,৫০,০০০ টাকা। আজকেই ৫০,০০০ টাকা মোবাইল ব্যাংকিংয়ে পাঠান, সিট বুক হবে। 10:46\nকাউকে বলবেন না, সিট কম। [আইডি/ID redacted]:46\n",
+   "textChars": 282,
+   "imageKept": false,
+   "redactions": {
+    "phones": 0,
+    "ids": 1,
+    "passports": 0
+   }
+  },
+  "extracted": {
+   "country": {
+    "value": "QA",
+    "confidence": 0.9,
+    "method": "alias",
+    "snippet": "এজেন্ট ভাই অনলাইন ভাই, কাতারে ড্রাইভার ভিসা আছে। বেত",
+    "display": {
+     "bn": "কাতার",
+     "en": "Qatar"
+    }
+   },
+   "job": {
+    "value": "driver",
+    "confidence": 0.85,
+    "method": "keyword",
+    "snippet": "ভাই অনলাইন ভাই, কাতারে ড্রাইভার ভিসা আছে। বেতন ২,০০০ রি",
+    "display": {
+     "bn": "গাড়িচালক",
+     "en": "Driver"
+    }
+   },
+   "salary": {
+    "value": {
+     "amount": 2000.0,
+     "currency": "QAR"
+    },
+    "confidence": 0.85,
+    "method": "pattern",
+    "snippet": "ড্রাইভার ভিসা আছে। বেতন ২,০০০ রিয়াল। 10:42 এখন ভিজিট",
+    "display": null
+   },
+   "fee_bdt": {
+    "value": 350000.0,
+    "confidence": 0.9,
+    "method": "pattern",
+    "snippet": ":42 খরচ কত লাগবে? 10:45 ৩,৫০,০০০ টাকা। আজকেই ৫০,০০০ টাকা",
+    "display": null
+   },
+   "visa_type": {
+    "value": "visit",
+    "confidence": 0.85,
+    "method": "keyword",
+    "snippet": "",
+    "display": {
+     "bn": "ভিজিট/ট্যুরিস্ট ভিসা",
+     "en": "Visit / tourist visa"
+    }
+   }
+  },
+  "ruleVersions": {
+   "licence_snapshot": 1,
+   "cost_ceilings": 1,
+   "exchange_rates": 1,
+   "route_rules": 1,
+   "text_signals": 1,
+   "complaint_channels": 1
+  },
+  "steps": [
+   {
+    "step": "read_image",
+    "outcome": "ok",
+    "signals": [],
+    "missing": [],
+    "notes": [],
+    "card": {
+     "engine": "sample-fixture",
+     "engineVersion": "1",
+     "outcome": "ok",
+     "route": "sample",
+     "meanConfidence": 1.0,
+     "blurScore": null,
+     "redactions": {
+      "phones": 0,
+      "ids": 1,
+      "passports": 0
+     }
+    },
+    "sources": [],
+    "rules": []
+   },
+   {
+    "step": "check_licence",
+    "outcome": "missing",
+    "signals": [],
+    "missing": [
+     {
+      "code": "licence_missing",
+      "title": {
+       "bn": "লাইসেন্স নম্বর পাওয়া যায়নি",
+       "en": "No licence number found"
+      },
+      "action": {
+       "bn": "এজেন্টের কাছে আরএল (RL) লাইসেন্স নম্বর লিখিতভাবে চান।",
+       "en": "Ask the agent for their RL licence number in writing."
+      }
+     }
+    ],
+    "notes": [],
+    "card": {
+     "foundLicence": null,
+     "foundName": null,
+     "match": null,
+     "method": null,
+     "confidence": null
+    },
+    "sources": [],
+    "rules": []
+   },
+   {
+    "step": "check_cost",
+    "outcome": "missing",
+    "signals": [],
+    "missing": [
+     {
+      "code": "ceiling_missing",
+      "title": {
+       "bn": "কাতার-এর জন্য সরকারি খরচের সীমা আমাদের তালিকায় নেই",
+       "en": "We don't have the legal cost limit for Qatar yet"
+      },
+      "action": {
+       "bn": "সরকারি কোনো উৎস থেকে এই দেশের খরচের সীমা জেনে নিন।",
+       "en": "Ask an official source for the cost limit for this country."
+      }
+     }
+    ],
+    "notes": [],
+    "card": {
+     "country": "QA",
+     "countryName": {
+      "bn": "কাতার",
+      "en": "Qatar"
+     },
+     "feeBdt": 350000.0,
+     "ceilingBdt": null,
+     "overchargeBdt": null,
+     "multiple": null,
+     "salary": {
+      "amount": 2000.0,
+      "currency": "QAR"
+     },
+     "salaryBdt": 67000,
+     "exchangeRate": {
+      "currency": "QAR",
+      "bdtPerUnit": 33.5,
+      "source": {
+       "id": "exchange_rates:QAR",
+       "name": {
+        "bn": "বাংলাদেশ ব্যাংকের বিনিময় হার (আনুমানিক)",
+        "en": "Bangladesh Bank exchange rate (approximate)"
+       },
+       "url": null,
+       "sourceDate": "2026-11-15",
+       "verified": false,
+       "demo": false,
+       "note": "[VERIFY] Approximate value entered for the demo. Replace with the Bangladesh Bank rate for the check date."
+      }
+     },
+     "monthsToRecoverFee": 5.2,
+     "monthsToRecoverCeiling": null
+    },
+    "sources": [
+     {
+      "id": "exchange_rates:QAR",
+      "name": {
+       "bn": "বাংলাদেশ ব্যাংকের বিনিময় হার (আনুমানিক)",
+       "en": "Bangladesh Bank exchange rate (approximate)"
+      },
+      "url": null,
+      "sourceDate": "2026-11-15",
+      "verified": false,
+      "demo": false,
+      "note": "[VERIFY] Approximate value entered for the demo. Replace with the Bangladesh Bank rate for the check date."
+     }
+    ],
+    "rules": [
+     {
+      "table": "exchange_rates",
+      "ruleId": "W1-exchange",
+      "rowVersion": 1
+     }
+    ]
+   },
+   {
+    "step": "check_route",
+    "outcome": "warning",
+    "signals": [
+     {
+      "code": "route:RR-VISA-AFTER-ARRIVAL",
+      "severity": "high",
+      "title": {
+       "bn": "পৌঁছানোর পরে কাজের ভিসার প্রতিশ্রুতি",
+       "en": "Work visa promised after arrival"
+      },
+      "reason": {
+       "bn": "অফারে বলা হয়েছে বিদেশে পৌঁছানোর পরে কাজের ভিসা হবে। যাওয়ার আগেই কাজের ভিসা হাতে আছে কি না দেখে নিন।",
+       "en": "The offer says the work visa will be arranged after you arrive. Make sure you hold a work visa before you travel."
+      },
+      "matched": [
+       "গিয়ে কাজের ভিসা"
+      ],
+      "rule": {
+       "table": "route_rules",
+       "ruleId": "RR-VISA-AFTER-ARRIVAL",
+       "rowVersion": 1
+      },
+      "source": {
+       "id": "route_rules:RR-VISA-AFTER-ARRIVAL",
+       "name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+       },
+       "url": null,
+       "sourceDate": "2026-11-12",
+       "verified": false,
+       "demo": true,
+       "note": "[VERIFY] Link the official advisory that supports this rule."
+      }
+     },
+     {
+      "code": "route:RR-VISIT-VISA",
+      "severity": "high",
+      "title": {
+       "bn": "কাজের জন্য ভিজিট ভিসা",
+       "en": "Visit visa offered for a job"
+      },
+      "reason": {
+       "bn": "অফারে কাজের জন্য ভিজিট বা ট্যুরিস্ট ভিসার কথা আছে। বিদেশে চাকরির জন্য সাধারণত কাজের ভিসা লাগে।",
+       "en": "The offer mentions a visit or tourist visa for a job. Jobs abroad normally need a work visa."
+      },
+      "matched": [
+       "ভিজিট ভিসা"
+      ],
+      "rule": {
+       "table": "route_rules",
+       "ruleId": "RR-VISIT-VISA",
+       "rowVersion": 1
+      },
+      "source": {
+       "id": "route_rules:RR-VISIT-VISA",
+       "name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+       },
+       "url": null,
+       "sourceDate": "2026-11-12",
+       "verified": false,
+       "demo": true,
+       "note": "[VERIFY] Link the official embassy or ministry advisory that supports this rule."
+      }
+     }
+    ],
+    "missing": [],
+    "notes": [],
+    "card": {
+     "hits": [
+      {
+       "ruleId": "RR-VISA-AFTER-ARRIVAL",
+       "title": {
+        "bn": "পৌঁছানোর পরে কাজের ভিসার প্রতিশ্রুতি",
+        "en": "Work visa promised after arrival"
+       },
+       "matched": [
+        "গিয়ে কাজের ভিসা"
+       ]
+      },
+      {
+       "ruleId": "RR-VISIT-VISA",
+       "title": {
+        "bn": "কাজের জন্য ভিজিট ভিসা",
+        "en": "Visit visa offered for a job"
+       },
+       "matched": [
+        "ভিজিট ভিসা"
+       ]
+      }
+     ],
+     "rulesChecked": 3,
+     "tableVersion": 1
+    },
+    "sources": [
+     {
+      "id": "route_rules:RR-VISA-AFTER-ARRIVAL",
+      "name": {
+       "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+       "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "url": null,
+      "sourceDate": "2026-11-12",
+      "verified": false,
+      "demo": true,
+      "note": "[VERIFY] Link the official advisory that supports this rule."
+     },
+     {
+      "id": "route_rules:RR-VISIT-VISA",
+      "name": {
+       "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+       "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "url": null,
+      "sourceDate": "2026-11-12",
+      "verified": false,
+      "demo": true,
+      "note": "[VERIFY] Link the official embassy or ministry advisory that supports this rule."
+     }
+    ],
+    "rules": [
+     {
+      "table": "route_rules",
+      "ruleId": "RR-VISA-AFTER-ARRIVAL",
+      "rowVersion": 1
+     },
+     {
+      "table": "route_rules",
+      "ruleId": "RR-VISIT-VISA",
+      "rowVersion": 1
+     }
+    ]
+   },
+   {
+    "step": "check_wording",
+    "outcome": "warning",
+    "signals": [
+     {
+      "code": "pressure_wording",
+      "severity": "high",
+      "title": {
+       "bn": "চাপ দেওয়ার মতো ভাষা",
+       "en": "Pressure wording"
+      },
+      "reason": {
+       "bn": "অফারে এমন কথা আছে: \"মোবাইল ব্যাংকিংয়ে\", \"সিট কম\", \"কাউকে বলবেন না\", \"আজকেই\"। (আগে টাকা চাওয়া; আসন কম বলে চাপ; গোপন রাখতে বলা; তাড়াহুড়ো করতে বলা)",
+       "en": "The offer uses phrases like \"মোবাইল ব্যাংকিংয়ে\", \"সিট কম\", \"কাউকে বলবেন না\", \"আজকেই\". (Money asked for up front; \"Limited seats\" pressure; Asked to keep it secret; Pressure to act fast)"
+      },
+      "rule": {
+       "table": "text_signals",
+       "ruleId": "T1-high-band",
+       "rowVersion": null
+      },
+      "source": {
+       "id": "text_signals:TS-ADVANCE",
+       "name": {
+        "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+        "en": "Rule written by the JachaiPath team (demo)"
+       },
+       "url": null,
+       "sourceDate": "2026-11-12",
+       "verified": false,
+       "demo": true,
+       "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+      }
+     }
+    ],
+    "missing": [],
+    "notes": [],
+    "card": {
+     "score": 8,
+     "band": "high",
+     "thresholds": {
+      "medium": 2,
+      "high": 5
+     },
+     "phrases": [
+      "মোবাইল ব্যাংকিংয়ে",
+      "সিট কম",
+      "কাউকে বলবেন না",
+      "আজকেই"
+     ],
+     "groups": [
+      {
+       "ruleId": "TS-ADVANCE",
+       "title": {
+        "bn": "আগে টাকা চাওয়া",
+        "en": "Money asked for up front"
+       },
+       "weight": 2
+      },
+      {
+       "ruleId": "TS-LIMITED",
+       "title": {
+        "bn": "আসন কম বলে চাপ",
+        "en": "\"Limited seats\" pressure"
+       },
+       "weight": 1
+      },
+      {
+       "ruleId": "TS-SECRECY",
+       "title": {
+        "bn": "গোপন রাখতে বলা",
+        "en": "Asked to keep it secret"
+       },
+       "weight": 3
+      },
+      {
+       "ruleId": "TS-URGENCY",
+       "title": {
+        "bn": "তাড়াহুড়ো করতে বলা",
+        "en": "Pressure to act fast"
+       },
+       "weight": 2
+      }
+     ],
+     "method": "rules",
+     "classifier": null
+    },
+    "sources": [
+     {
+      "id": "text_signals:TS-ADVANCE",
+      "name": {
+       "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+       "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "url": null,
+      "sourceDate": "2026-11-12",
+      "verified": false,
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+     },
+     {
+      "id": "text_signals:TS-LIMITED",
+      "name": {
+       "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+       "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "url": null,
+      "sourceDate": "2026-11-12",
+      "verified": false,
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+     },
+     {
+      "id": "text_signals:TS-SECRECY",
+      "name": {
+       "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+       "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "url": null,
+      "sourceDate": "2026-11-12",
+      "verified": false,
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+     },
+     {
+      "id": "text_signals:TS-URGENCY",
+      "name": {
+       "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+       "en": "Rule written by the JachaiPath team (demo)"
+      },
+      "url": null,
+      "sourceDate": "2026-11-12",
+      "verified": false,
+      "demo": true,
+      "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+     }
+    ],
+    "rules": [
+     {
+      "table": "text_signals",
+      "ruleId": "TS-ADVANCE",
+      "rowVersion": 1
+     },
+     {
+      "table": "text_signals",
+      "ruleId": "TS-LIMITED",
+      "rowVersion": 1
+     },
+     {
+      "table": "text_signals",
+      "ruleId": "TS-SECRECY",
+      "rowVersion": 1
+     },
+     {
+      "table": "text_signals",
+      "ruleId": "TS-URGENCY",
+      "rowVersion": 1
+     }
+    ]
+   }
+  ],
+  "signals": [
+   {
+    "code": "route:RR-VISA-AFTER-ARRIVAL",
+    "severity": "high",
+    "title": {
+     "bn": "পৌঁছানোর পরে কাজের ভিসার প্রতিশ্রুতি",
+     "en": "Work visa promised after arrival"
+    },
+    "reason": {
+     "bn": "অফারে বলা হয়েছে বিদেশে পৌঁছানোর পরে কাজের ভিসা হবে। যাওয়ার আগেই কাজের ভিসা হাতে আছে কি না দেখে নিন।",
+     "en": "The offer says the work visa will be arranged after you arrive. Make sure you hold a work visa before you travel."
+    },
+    "matched": [
+     "গিয়ে কাজের ভিসা"
+    ],
+    "rule": {
+     "table": "route_rules",
+     "ruleId": "RR-VISA-AFTER-ARRIVAL",
+     "rowVersion": 1
+    },
+    "source": {
+     "id": "route_rules:RR-VISA-AFTER-ARRIVAL",
+     "name": {
+      "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+      "en": "Rule written by the JachaiPath team (demo)"
+     },
+     "url": null,
+     "sourceDate": "2026-11-12",
+     "verified": false,
+     "demo": true,
+     "note": "[VERIFY] Link the official advisory that supports this rule."
+    }
+   },
+   {
+    "code": "route:RR-VISIT-VISA",
+    "severity": "high",
+    "title": {
+     "bn": "কাজের জন্য ভিজিট ভিসা",
+     "en": "Visit visa offered for a job"
+    },
+    "reason": {
+     "bn": "অফারে কাজের জন্য ভিজিট বা ট্যুরিস্ট ভিসার কথা আছে। বিদেশে চাকরির জন্য সাধারণত কাজের ভিসা লাগে।",
+     "en": "The offer mentions a visit or tourist visa for a job. Jobs abroad normally need a work visa."
+    },
+    "matched": [
+     "ভিজিট ভিসা"
+    ],
+    "rule": {
+     "table": "route_rules",
+     "ruleId": "RR-VISIT-VISA",
+     "rowVersion": 1
+    },
+    "source": {
+     "id": "route_rules:RR-VISIT-VISA",
+     "name": {
+      "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+      "en": "Rule written by the JachaiPath team (demo)"
+     },
+     "url": null,
+     "sourceDate": "2026-11-12",
+     "verified": false,
+     "demo": true,
+     "note": "[VERIFY] Link the official embassy or ministry advisory that supports this rule."
+    }
+   },
+   {
+    "code": "pressure_wording",
+    "severity": "high",
+    "title": {
+     "bn": "চাপ দেওয়ার মতো ভাষা",
+     "en": "Pressure wording"
+    },
+    "reason": {
+     "bn": "অফারে এমন কথা আছে: \"মোবাইল ব্যাংকিংয়ে\", \"সিট কম\", \"কাউকে বলবেন না\", \"আজকেই\"। (আগে টাকা চাওয়া; আসন কম বলে চাপ; গোপন রাখতে বলা; তাড়াহুড়ো করতে বলা)",
+     "en": "The offer uses phrases like \"মোবাইল ব্যাংকিংয়ে\", \"সিট কম\", \"কাউকে বলবেন না\", \"আজকেই\". (Money asked for up front; \"Limited seats\" pressure; Asked to keep it secret; Pressure to act fast)"
+    },
+    "rule": {
+     "table": "text_signals",
+     "ruleId": "T1-high-band",
+     "rowVersion": null
+    },
+    "source": {
+     "id": "text_signals:TS-ADVANCE",
+     "name": {
+      "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+      "en": "Rule written by the JachaiPath team (demo)"
+     },
+     "url": null,
+     "sourceDate": "2026-11-12",
+     "verified": false,
+     "demo": true,
+     "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+    }
+   }
+  ],
+  "missing": [
+   {
+    "code": "licence_missing",
+    "title": {
+     "bn": "লাইসেন্স নম্বর পাওয়া যায়নি",
+     "en": "No licence number found"
+    },
+    "action": {
+     "bn": "এজেন্টের কাছে আরএল (RL) লাইসেন্স নম্বর লিখিতভাবে চান।",
+     "en": "Ask the agent for their RL licence number in writing."
+    }
+   },
+   {
+    "code": "ceiling_missing",
+    "title": {
+     "bn": "কাতার-এর জন্য সরকারি খরচের সীমা আমাদের তালিকায় নেই",
+     "en": "We don't have the legal cost limit for Qatar yet"
+    },
+    "action": {
+     "bn": "সরকারি কোনো উৎস থেকে এই দেশের খরচের সীমা জেনে নিন।",
+     "en": "Ask an official source for the cost limit for this country."
+    }
+   }
+  ],
+  "notes": [],
+  "sources": [
+   {
+    "id": "exchange_rates:QAR",
+    "name": {
+     "bn": "বাংলাদেশ ব্যাংকের বিনিময় হার (আনুমানিক)",
+     "en": "Bangladesh Bank exchange rate (approximate)"
+    },
+    "url": null,
+    "sourceDate": "2026-11-15",
+    "verified": false,
+    "demo": false,
+    "note": "[VERIFY] Approximate value entered for the demo. Replace with the Bangladesh Bank rate for the check date."
+   },
+   {
+    "id": "route_rules:RR-VISA-AFTER-ARRIVAL",
+    "name": {
+     "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+     "en": "Rule written by the JachaiPath team (demo)"
+    },
+    "url": null,
+    "sourceDate": "2026-11-12",
+    "verified": false,
+    "demo": true,
+    "note": "[VERIFY] Link the official advisory that supports this rule."
+   },
+   {
+    "id": "route_rules:RR-VISIT-VISA",
+    "name": {
+     "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+     "en": "Rule written by the JachaiPath team (demo)"
+    },
+    "url": null,
+    "sourceDate": "2026-11-12",
+    "verified": false,
+    "demo": true,
+    "note": "[VERIFY] Link the official embassy or ministry advisory that supports this rule."
+   },
+   {
+    "id": "text_signals:TS-ADVANCE",
+    "name": {
+     "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+     "en": "Rule written by the JachaiPath team (demo)"
+    },
+    "url": null,
+    "sourceDate": "2026-11-12",
+    "verified": false,
+    "demo": true,
+    "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+   },
+   {
+    "id": "text_signals:TS-LIMITED",
+    "name": {
+     "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+     "en": "Rule written by the JachaiPath team (demo)"
+    },
+    "url": null,
+    "sourceDate": "2026-11-12",
+    "verified": false,
+    "demo": true,
+    "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+   },
+   {
+    "id": "text_signals:TS-SECRECY",
+    "name": {
+     "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+     "en": "Rule written by the JachaiPath team (demo)"
+    },
+    "url": null,
+    "sourceDate": "2026-11-12",
+    "verified": false,
+    "demo": true,
+    "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+   },
+   {
+    "id": "text_signals:TS-URGENCY",
+    "name": {
+     "bn": "যাচাইপথ দলের লেখা নিয়ম (ডেমো)",
+     "en": "Rule written by the JachaiPath team (demo)"
+    },
+    "url": null,
+    "sourceDate": "2026-11-12",
+    "verified": false,
+    "demo": true,
+    "note": "Wording pattern from the team. Replace weights with ones learned from the labelled ad set."
+   }
+  ],
+  "verdict": {
+   "state": "high_risk",
+   "rule": "V1",
+   "decisionTable": "V-1",
+   "signalCount": 3,
+   "missingCount": 2
+  },
+  "modelCalls": [
+   {
+    "kind": "extract",
+    "model": "mock-extractor",
+    "version": "",
+    "profile": "mock",
+    "latencyMs": 0,
+    "outcome": "ok"
+   },
+   {
+    "kind": "embed",
+    "model": "mock-hashing-3gram-256",
+    "version": "",
+    "profile": "mock",
+    "latencyMs": 0,
+    "outcome": "ok"
+   }
+  ]
+ },
+ "completedAt": "2026-12-14T12:49:17.648727"
+}

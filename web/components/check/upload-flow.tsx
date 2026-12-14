@@ -1,6 +1,7 @@
 "use client"
 
-import { Camera, ClipboardPaste, FileText, ImageIcon, Loader2, ShieldCheck, Upload, X } from "lucide-react"
+import { Camera, ClipboardPaste, FileText, ImageIcon, Loader2, PenLine, RotateCw, ShieldAlert, ShieldCheck, Upload, X } from "lucide-react"
+import dynamic from "next/dynamic"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -14,12 +15,18 @@ import { giveConsent, hasConsent, rememberOwner, savePreview } from "@/lib/clien
 import { fill } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/client"
 import { useSection } from "@/lib/i18n/section-client"
+import { MAX_UPLOAD_MB, validateFile } from "@/lib/file-validation"
 import { compressImage, formatBytes } from "@/lib/image"
 import { localDigits } from "@/lib/format"
 import { sampleOffers } from "@/lib/samples"
 import { cn } from "@/lib/utils"
 
-const MAX_MB = 8
+// Loaded only when "Enter details" is tapped, so its validation code (zod) stays off the first load.
+const ManualEntryForm = dynamic(() => import("./manual-entry").then((m) => m.ManualEntryForm), {
+  loading: () => <div className="min-h-[36rem] rounded-xl border bg-card elev-1" aria-hidden="true" />,
+})
+
+const MAX_MB = MAX_UPLOAD_MB
 const RETENTION_DAYS = 30
 
 type Picked =
@@ -38,6 +45,7 @@ export function UploadFlow() {
   const [consented, setConsented] = useState<boolean | null>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
   const [pasting, setPasting] = useState(false)
+  const [manual, setManual] = useState(false)
   const [text, setText] = useState("")
   const [keepPreview, setKeepPreview] = useState(false)
   const [keep, setKeep] = useState(false)
@@ -48,6 +56,7 @@ export function UploadFlow() {
   const galleryRef = useRef<HTMLInputElement>(null)
   const pdfRef = useRef<HTMLInputElement>(null)
   const started = useRef(false)
+  const lastSubmit = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     // consent lives in this phone's storage, only readable after mount
@@ -59,12 +68,16 @@ export function UploadFlow() {
     if (isApiError(e)) {
       if (e.code === "rate_limited") return t.upload.errors.rateLimited
       if (e.code === "offline") return t.upload.errors.offline
+      if (e.code === "too_large") return fill(t.upload.errors.tooLarge, { max: localDigits(MAX_MB, lang) })
       if (e.code === "invalid_input") return t.upload.errors.unsupported
+      if (e.code === "bad_response") return t.upload.errors.badResponse
     }
-    return t.upload.errors.failed
+    return t.upload.errors.failed // network, timeout, 5xx
   }
 
   async function submit(input: Parameters<typeof api.startCheck>[0], preview: Parameters<typeof savePreview>[1]) {
+    // Kept so "Try again" resends exactly the same input; nothing the worker entered is lost.
+    lastSubmit.current = () => void submit(input, preview)
     setBusy(true)
     setError(null)
     try {
@@ -94,12 +107,16 @@ export function UploadFlow() {
     if (!file) return
     setError(null)
     setPasting(false)
-    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-      if (file.size > MAX_MB * 1024 * 1024) return setError(fill(t.upload.errors.tooLarge, { max: localDigits(MAX_MB, lang) }))
+    setManual(false)
+    lastSubmit.current = null
+    const checked = validateFile(file)
+    if (!checked.ok) {
+      return setError(checked.error === "too_large" ? fill(t.upload.errors.tooLarge, { max: localDigits(MAX_MB, lang) }) : t.upload.errors.unsupported)
+    }
+    if (checked.kind === "pdf") {
       setPicked({ kind: "pdf", blob: file, name: file.name })
       return
     }
-    if (!file.type.startsWith("image/")) return setError(t.upload.errors.unsupported)
     try {
       const c = await compressImage(file)
       if (c.bytes > MAX_MB * 1024 * 1024) return setError(fill(t.upload.errors.tooLarge, { max: localDigits(MAX_MB, lang) }))
@@ -125,11 +142,13 @@ export function UploadFlow() {
     )
   }
 
-  function choose(kind: "camera" | "gallery" | "pdf" | "paste") {
-    if (kind === "paste") {
+  function choose(kind: "camera" | "gallery" | "pdf" | "paste" | "manual") {
+    if (kind === "paste" || kind === "manual") {
       setPicked(null)
-      setPasting(true)
+      setPasting(kind === "paste")
+      setManual(kind === "manual")
       setError(null)
+      lastSubmit.current = null
       return
     }
     const input = { camera: cameraRef, gallery: galleryRef, pdf: pdfRef }[kind].current
@@ -193,6 +212,7 @@ export function UploadFlow() {
     { key: "gallery", icon: ImageIcon, label: t.upload.gallery },
     { key: "pdf", icon: FileText, label: t.upload.pdf },
     { key: "paste", icon: ClipboardPaste, label: t.upload.paste },
+    { key: "manual", icon: PenLine, label: t.upload.manual },
   ] as const
 
   return (
@@ -201,7 +221,14 @@ export function UploadFlow() {
       <input ref={galleryRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e.target.files?.[0])} />
       <input ref={pdfRef} type="file" accept="application/pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e.target.files?.[0])} />
 
-      {!picked && !pasting && (
+      {!picked && !pasting && !manual && (
+        <p className="flex items-start gap-3 rounded-lg border border-unverified-border bg-unverified-soft px-4 py-3 text-body text-foreground">
+          <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-unverified" />
+          {t.upload.noIds}
+        </p>
+      )}
+
+      {!picked && !pasting && !manual && (
         <div
           onDragOver={(e) => {
             e.preventDefault()
@@ -217,7 +244,7 @@ export function UploadFlow() {
         >
           <ul className="grid grid-cols-2 gap-3">
             {tiles.map((tile) => (
-              <li key={tile.key}>
+              <li key={tile.key} className={cn(tile.key === "manual" && "col-span-2")}>
                 <button
                   type="button"
                   onClick={() => choose(tile.key)}
@@ -236,6 +263,16 @@ export function UploadFlow() {
             {t.upload.dropHere}
           </p>
         </div>
+      )}
+
+      {manual && (
+        <ManualEntryForm
+          busy={busy}
+          onCancel={() => setManual(false)}
+          onSubmit={(manualText) =>
+            void submit({ text: manualText, keepImage: false, locale: lang, consent: true }, { kind: "text", text: manualText })
+          }
+        />
       )}
 
       {(pasting || picked) && (
@@ -315,9 +352,15 @@ export function UploadFlow() {
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg border border-unverified-border bg-unverified-soft px-4 py-3 text-body text-foreground">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-col gap-3 rounded-lg border border-unverified-border bg-unverified-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-body text-foreground">{error}</p>
+          {lastSubmit.current && (
+            <Button variant="outline" size="lg" className="shrink-0" disabled={busy} onClick={() => lastSubmit.current?.()}>
+              <RotateCw aria-hidden="true" />
+              {t.upload.errors.retry}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )

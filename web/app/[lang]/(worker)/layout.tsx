@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { BottomNav, BottomNavView } from "@/components/shell/bottom-nav"
 import { DemoStrip } from "@/components/shell/demo-strip"
+import { EmergencyHelp } from "@/components/shell/emergency-help"
 import { Footer } from "@/components/shell/footer"
 import { SkipLink } from "@/components/shell/skip-link"
 import { TopBar, TopBarView } from "@/components/shell/top-bar"
@@ -19,6 +20,7 @@ export default function WorkerLayout({ children }: LayoutProps<"/[lang]">) {
         {children}
       </main>
       <Footer />
+      <EmergencyHelp />
       <Suspense fallback={<BottomNavView pathname={null} />}>
         <BottomNav />
       </Suspense>

@@ -6,6 +6,7 @@ import { SourceLine } from "@/components/evidence/source-line"
 import { Badge } from "@/components/ui/badge"
 import type { CostCard, LicenceCard, RouteCard, SourceRef, StepOutcome, StepRecord, WordingCard } from "@/lib/api/types"
 import { formatNumber, formatTaka, localDigits } from "@/lib/format"
+import { barShare, costGap } from "@/lib/cost"
 import { fill } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/client"
 import { useSection } from "@/lib/i18n/section-client"
@@ -73,6 +74,7 @@ function CompareBars({
   label: string
 }) {
   const max = Math.max(...rows.map((r) => r.value), 1)
+  const share = (v: number) => barShare(v, max)
   return (
     <div role="img" aria-label={label} className="flex flex-col gap-3">
       {rows.map((r) => (
@@ -87,7 +89,7 @@ function CompareBars({
                 r.tone === "primary" && "bg-primary",
                 r.tone === "neutral" && "bg-border-strong"
               )}
-              style={{ width: `calc((100% - 9rem) * ${r.value / max})` }}
+              style={{ width: `calc((100% - 9rem) * ${share(r.value)})` }}
             />
             <span className="shrink-0 text-body font-semibold tabular">{r.display}</span>
           </div>
@@ -165,7 +167,11 @@ export function CostEvidence({ step }: { step: StepRecord<CostCard> }) {
             <p className={cn("mt-3 text-body font-semibold", over ? "text-risk" : "text-foreground")}>
               {over
                 ? fill(t.over, { amount: formatTaka(c.overchargeBdt!, lang), multiple: formatNumber(c.multiple ?? 0, lang, { maximumFractionDigits: 1 }) })
-                : t.within}
+                : (() => {
+                    // Under the limit: say by how much (the over/under decision itself is the rules').
+                    const gap = costGap(c.feeBdt, c.ceilingBdt)
+                    return gap && gap.differenceBdt < 0 ? `${t.within} · ${fill(t.under, { amount: formatTaka(-gap.differenceBdt, lang) })}` : t.within
+                  })()}
             </p>
           )}
         </>

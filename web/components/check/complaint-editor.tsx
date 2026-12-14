@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Copy, Download, ExternalLink, Phone, Share2 } from "lucide-react"
+import { ArrowLeft, Copy, Download, ExternalLink, Phone, Printer, Share2 } from "lucide-react"
 import Link from "next/link"
 import { use, useCallback, useEffect, useState } from "react"
 import { DataView } from "@/components/data-state/data-view"
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLiteToast } from "@/components/ui/lite"
 import { Textarea } from "@/components/ui/textarea"
 import { useResource } from "@/hooks/use-resource"
@@ -20,34 +21,57 @@ export function ComplaintEditor({ params }: { params: Promise<{ id: string }> })
   const { id } = use(params)
   const { lang } = useI18n()
   const t = useSection("check").complaint
-  const draft = useResource(`complaint:${id}:${lang}`, () => api.getComplaint(id, lang))
+  // The draft can be read in either language, whatever language the app is in.
+  const [draftLang, setDraftLang] = useState<"bn" | "en">(lang)
+  const draft = useResource(`complaint:${id}:${draftLang}`, () => api.getComplaint(id, draftLang))
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <Link href={`/${lang}/check/${id}`} className="inline-flex min-h-12 items-center gap-2 self-start text-base text-primary underline underline-offset-4">
+      <Link href={`/${lang}/check/${id}`} className="no-print inline-flex min-h-12 items-center gap-2 self-start text-base text-primary underline underline-offset-4">
         <ArrowLeft aria-hidden="true" className="size-4" />
         {t.backToResult}
       </Link>
-      <div>
+      <div className="no-print">
         <h1 className="text-h1">{t.title}</h1>
         <p className="mt-1 text-body-lg text-muted-foreground">{t.lead}</p>
       </div>
-      <DataView
-        resource={draft}
-        skeleton={
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-80 w-full" />
-          </div>
-        }
-      >
-        {(d) => <Editor id={id} draft={d} />}
-      </DataView>
+      <Tabs value={draftLang} onValueChange={(v) => setDraftLang(v as "bn" | "en")} className="gap-6">
+        <div className="no-print">
+          <span id="draft-lang" className="mb-2 block text-body font-semibold">
+            {t.language}
+          </span>
+          <TabsList aria-labelledby="draft-lang" className="h-12 w-full sm:w-auto">
+            {(["bn", "en"] as const).map((l) => (
+              <TabsTrigger key={l} value={l} lang={l} className="min-h-10 px-5 text-base data-[state=inactive]:text-foreground">
+                {l === "bn" ? "বাংলা" : "English"}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        {(["bn", "en"] as const).map((l) => (
+          <TabsContent key={l} value={l}>
+            {/* Only the selected language's draft is fetched and shown. */}
+            {draftLang === l && (
+              <DataView
+                resource={draft}
+                skeleton={
+                  <div className="flex flex-col gap-3">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-80 w-full" />
+                  </div>
+                }
+              >
+                {(d) => <Editor id={id} draft={d} draftLang={draftLang} />}
+              </DataView>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   )
 }
 
-function Editor({ id, draft }: { id: string; draft: ComplaintDraft }) {
+function Editor({ id, draft, draftLang }: { id: string; draft: ComplaintDraft; draftLang: "bn" | "en" }) {
   const { lang } = useI18n()
   const t = useSection("check").complaint
   const [subject, setSubject] = useState(draft.subject)
@@ -64,16 +88,21 @@ function Editor({ id, draft }: { id: string; draft: ComplaintDraft }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 elev-1 md:p-5">
+      {/* What Print puts on paper: the draft as edited, nothing else from the page. */}
+      <div className="hidden print:block" lang={draftLang}>
+        <p className="text-h2">{subject}</p>
+        <p className="mt-4 whitespace-pre-wrap text-body">{body}</p>
+      </div>
+      <div className="no-print flex flex-col gap-4 rounded-xl border bg-card p-4 elev-1 md:p-5">
         <div className="grid gap-2">
           <Label htmlFor="c-subject">{t.subject}</Label>
-          <Input id="c-subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <Input id="c-subject" lang={draftLang} value={subject} onChange={(e) => setSubject(e.target.value)} />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="c-body">{t.body}</Label>
-          <Textarea id="c-body" rows={16} value={body} onChange={(e) => setBody(e.target.value)} className="font-sans" />
+          <Textarea id="c-body" lang={draftLang} rows={16} value={body} onChange={(e) => setBody(e.target.value)} className="font-sans" />
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Button
             size="lg"
             onClick={async () => {
@@ -116,7 +145,7 @@ function Editor({ id, draft }: { id: string; draft: ComplaintDraft }) {
               const blob = new Blob([full], { type: "text/plain;charset=utf-8" })
               const a = document.createElement("a")
               a.href = URL.createObjectURL(blob)
-              a.download = `jachaipath-complaint-${id}.txt`
+              a.download = `jachaipath-complaint-${id}-${draftLang}.txt`
               a.click()
               setTimeout(() => URL.revokeObjectURL(a.href), 2000)
               log("download")
@@ -125,10 +154,14 @@ function Editor({ id, draft }: { id: string; draft: ComplaintDraft }) {
             <Download aria-hidden="true" />
             {t.download}
           </Button>
+          <Button size="lg" variant="outline" onClick={() => window.print()}>
+            <Printer aria-hidden="true" />
+            {t.print}
+          </Button>
         </div>
       </div>
 
-      <section aria-labelledby="where-title">
+      <section aria-labelledby="where-title" className="no-print">
         <h2 id="where-title" className="text-h2">
           {t.where}
         </h2>

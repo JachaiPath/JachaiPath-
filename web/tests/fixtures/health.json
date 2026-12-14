@@ -1,0 +1,95 @@
+{
+ "oldestQueuedSeconds": 0,
+ "status": "ok",
+ "db": true,
+ "demoMode": true,
+ "profile": "mock",
+ "ocr": {
+  "available": true,
+  "version": "tesseract 5.5.4",
+  "bangla": true
+ },
+ "llm": {
+  "enabled": false,
+  "model": "mock-extractor",
+  "reachable": true
+ },
+ "worker": {
+  "mode": "inline",
+  "alive": true
+ },
+ "models": {
+  "doc_ocr": {
+   "task": "doc_ocr",
+   "implementation": "mock",
+   "model": "mock-ocr (fixture text)",
+   "profile": "mock",
+   "available": true,
+   "reason": null,
+   "loaded": false,
+   "resident": true
+  },
+  "image_ocr": {
+   "task": "image_ocr",
+   "implementation": "mock",
+   "model": "mock-image-ocr (fixture text)",
+   "profile": "mock",
+   "available": true,
+   "reason": null,
+   "loaded": false,
+   "resident": true
+  },
+  "extract": {
+   "task": "extract",
+   "implementation": "mock",
+   "model": "mock-extractor",
+   "profile": "mock",
+   "available": true,
+   "reason": null,
+   "loaded": false,
+   "resident": true
+  },
+  "stt": {
+   "task": "stt",
+   "implementation": "mock",
+   "model": "mock-stt (transcript carried by the test file)",
+   "profile": "mock",
+   "available": true,
+   "reason": null,
+   "loaded": false,
+   "resident": false
+  },
+  "tts": {
+   "task": "tts",
+   "implementation": "mock",
+   "model": "mock-tts",
+   "profile": "mock",
+   "available": true,
+   "reason": null,
+   "loaded": false,
+   "resident": false
+  },
+  "embed": {
+   "task": "embed",
+   "implementation": "mock",
+   "model": "mock-hashing-3gram-256",
+   "profile": "mock",
+   "available": true,
+   "reason": null,
+   "loaded": false,
+   "resident": true
+  },
+  "classify": {
+   "task": "classify",
+   "implementation": "sklearn",
+   "model": "tfidf-char2-5+logreg",
+   "profile": "mock",
+   "available": false,
+   "reason": "not trained (add data/labelled/, run make train)",
+   "loaded": false,
+   "resident": true,
+   "heldOut": null,
+   "usable": false
+  }
+ }
+}

@@ -1,5 +1,11 @@
 import type { JachaiApi } from "./client"
+import type * as Schemas from "./schemas"
 import { ApiError, type ApiErrorCode } from "./types"
+
+/** Response checks (zod) load with the first API call, so pages that never call the API don't ship them. */
+type SchemaName = Exclude<keyof typeof Schemas, "sourceRefSchema" | "verdictStateSchema" | "evidenceRecordSchema">
+let schemas: Promise<typeof Schemas> | null = null
+const loadSchemas = () => (schemas ??= import("./schemas"))
 
 /**
  * HTTP client for the FastAPI backend. In the browser the base is "/api",
@@ -28,8 +34,9 @@ function statusToCode(status: number): ApiErrorCode {
   if (status === 403) return "forbidden"
   if (status === 404) return "not_found"
   if (status === 409) return "conflict"
+  if (status === 413) return "too_large"
   if (status === 429) return "rate_limited"
-  if (status === 400 || status === 413 || status === 415 || status === 422) return "invalid_input"
+  if (status === 400 || status === 415 || status === 422) return "invalid_input"
   return "server"
 }
 
@@ -43,7 +50,8 @@ function qs(params: Record<string, unknown>): string {
 }
 
 export function createHttpApi(base: string): JachaiApi {
-  async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 20_000): Promise<T> {
+  async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 20_000, schemaName?: SchemaName): Promise<T> {
+    const schemaModule = schemaName ? loadSchemas() : null
     if (typeof navigator !== "undefined" && !navigator.onLine) throw new ApiError("offline")
     let res: Response
     try {
@@ -76,7 +84,20 @@ export function createHttpApi(base: string): JachaiApi {
       throw new ApiError(statusToCode(res.status), `HTTP ${res.status}`, detail)
     }
     if (res.status === 204) return undefined as T
-    return (await res.json()) as T
+    let body: unknown
+    try {
+      body = await res.json()
+    } catch {
+      throw new ApiError("bad_response", `Invalid JSON from ${path}`)
+    }
+    if (schemaName && schemaModule) {
+      const parsed = (await schemaModule)[schemaName].safeParse(body)
+      if (!parsed.success) {
+        if (process.env.NODE_ENV === "development") console.error(`Unexpected data from ${path}`, parsed.error.issues, body)
+        throw new ApiError("bad_response", `Unexpected data from ${path}`, parsed.error.issues)
+      }
+    }
+    return body as T
   }
   const json = (method: string, body: unknown): RequestInit => ({
     method,
@@ -85,7 +106,7 @@ export function createHttpApi(base: string): JachaiApi {
   })
 
   return {
-    health: () => request("/health"),
+    health: () => request("/health", {}, 20_000, "healthSchema"),
 
     startCheck: (input) => {
       const form = new FormData()
@@ -95,18 +116,19 @@ export function createHttpApi(base: string): JachaiApi {
       form.set("keepImage", String(input.keepImage))
       form.set("locale", input.locale)
       form.set("consent", String(input.consent))
-      return request("/v1/checks", { method: "POST", body: form }, 60_000)
+      return request("/v1/checks", { method: "POST", body: form }, 60_000, "startCheckSchema")
     },
-    getCheck: (id) => request(`/v1/checks/${encodeURIComponent(id)}`),
+    getCheck: (id) => request(`/v1/checks/${encodeURIComponent(id)}`, {}, 20_000, "checkStatusSchema"),
     deleteCheck: (id, token) => request(`/v1/checks/${encodeURIComponent(id)}`, {
       method: "DELETE", headers: token ? { "X-Delete-Token": token } : {},
     }),
-    getComplaint: (id, lang) => request(`/v1/checks/${encodeURIComponent(id)}/complaint${qs({ lang })}`),
+    getComplaint: (id, lang) =>
+      request(`/v1/checks/${encodeURIComponent(id)}/complaint${qs({ lang })}`, {}, 20_000, "complaintDraftSchema"),
     logComplaint: async (id, channel) => {
       await request(`/v1/checks/${encodeURIComponent(id)}/complaint-events`, json("POST", { channel }))
     },
-    createAppeal: (input) => request("/v1/appeals", json("POST", input)),
-    getAppeal: (code) => request(`/v1/appeals/${encodeURIComponent(code)}`),
+    createAppeal: (input) => request("/v1/appeals", json("POST", input), 20_000, "appealCreatedSchema"),
+    getAppeal: (code) => request(`/v1/appeals/${encodeURIComponent(code)}`, {}, 20_000, "appealStatusSchema"),
     coachTrades: () => request("/v1/coach/trades"),
     coachTrade: (id) => request(`/v1/coach/trades/${encodeURIComponent(id)}`),
     coachAnswer: (trade, question, answer, lang, signal) => {

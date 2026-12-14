@@ -526,8 +526,10 @@ export type ApiErrorCode =
   | "not_found"
   | "conflict"
   | "invalid_input"
+  | "too_large" // 413
   | "rate_limited"
   | "server"
+  | "bad_response" // the answer did not match the expected shape
 
 export class ApiError extends Error {
   constructor(

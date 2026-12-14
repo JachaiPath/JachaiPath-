@@ -48,16 +48,35 @@ cd ../web && npm install && npm run dev                                         
 ## Check it
 | Command | What it proves |
 |---|---|
-| `make test` | 71 API tests in the mock profile, inside the API image: decision tables, regex extraction, LLM validation + retry + grounding, the app starting in every profile without models, worker jobs, migrations, audio, coach scoring, clustering, roles × endpoints, audit, redaction, image deletion, rate limits, prompt injection through an image (real Tesseract) |
+| `make test` | 94 API tests in the mock profile, inside the API image: decision tables, regex extraction, LLM validation + retry + grounding, the app starting in every profile without models, worker jobs, migrations, audio, coach scoring, clustering, roles × endpoints, audit, redaction, image deletion, rate limits, prompt injection through an image (real Tesseract) |
 | `make eval` | Evaluation on `data/eval` with the profile's real models → `docs/EVALUATION.md` (OCR error rate, field and licence-match accuracy, classifier P/R, Could-not-verify rate, median/p90 time, injection) |
 | `make demo` | One sample offer image end to end, timed, with the Bangla audio saved to `demo-output/` |
-| `cd web && npm run check` | Banned-word copy check (web, API and data), type-check, lint |
+| `cd web && npm run check` | Banned-word copy check (web, API, data and the static Space), type-check, lint, 49 unit tests (Vitest) |
+| `cd web && node tests/e2e/smoke.mjs http://localhost:3000` | Smoke test: home → upload `tests/fixtures/offer-letter.webp` → result with evidence → complaint Copy works; history, emergency bar, manual entry |
+| `cd web && node tests/e2e/screenshots.mjs http://localhost:3000` | Home, check, processing and result at 360 and 1280 px, both languages → `docs/screenshots/` |
 | `cd web && node scripts/e2e.mjs http://localhost:3000` | End-to-end through the browser, all roles |
 | `cd web && node scripts/screens.mjs http://localhost:3000 out / /check` | 360/1440 × bn/en × light/dark: overflow, clipping, touch targets |
 | `cd web && node scripts/a11y.mjs http://localhost:3000` | axe-core WCAG 2.2 AA scan |
 | `cd web && node scripts/measure.mjs http://localhost:3000 /bn` | First-load bytes against the budget |
 
-The browser scripts drive the locally installed Microsoft Edge through `playwright-core`. Change `channel` in the scripts to use Chrome.
+The browser scripts drive the locally installed Microsoft Edge through `playwright-core`. Change `channel` in the scripts to use Chrome. The scripts in `web/tests/e2e/` use Playwright's own Chromium unless `PW_CHANNEL=msedge|chrome` is set (`npx playwright-core install chromium-headless-shell` once).
+
+## Frontend (web/)
+Next.js 16 (App Router, TypeScript strict), Tailwind CSS and shadcn/ui, with a Bangla-first typed dictionary (`web/lib/i18n`), Inter and Noto Sans Bengali through `next/font/local`, and Lucide icons. Every API response the worker screens use is checked with zod (`web/lib/api/schemas.ts`). If the shape is wrong, the screen says "The server returned unexpected data" and offers a retry; it never shows a verdict built from unchecked data.
+
+**Install and run.** Needs Node.js 20+ and npm (the repo uses `package-lock.json`).
+```bash
+cd web && npm install
+cp .env.local.example .env.local   # API_INTERNAL_URL: where the API runs (default http://127.0.0.1:8000)
+npm run dev                         # http://localhost:3000, with the API running (see above, or `make up`)
+```
+With Docker, `make up` (or `docker compose up -d --build`) runs the web app, API and worker together. The browser always calls `/api/*` on the same origin, and Next forwards it to `API_INTERNAL_URL`. `NEXT_PUBLIC_API_URL` can point the browser straight at an API instead, but it is not recommended (CORS and staff cookies). The web app holds no secrets; never commit `.env.local`.
+
+**Worker screens.** Home → Check (photo, gallery, PDF, pasted text, or "Enter details") → live steps → result with evidence, cost bars, route and wording cards, "Listen" in Bangla, complaint draft (Bangla/English tabs, copy, share, `.txt`, print), appeal and "Delete my data". Also: `/history` (verdict, date and agency name only, kept on the phone), `/about`, coach, skill passport, and an emergency-help bar on phones.
+
+**Tests.** `npm run test` (unit: API client with mocked fetch, zod schemas against real backend fixtures, cost gap, verdict styles, file validator, manual entry, history, help numbers kept in sync with `data/`), `npm run check` (everything above plus copy check, types and lint), `npm run build`, then the smoke test and screenshots above against a running stack (`MODEL_PROFILE=mock` is enough).
+
+Gaps between the frontend and the backend, placeholders, and what could not be verified are listed in [docs/FRONTEND_GAPS.md](docs/FRONTEND_GAPS.md).
 
 ## Repository
 ```

@@ -11,4 +11,7 @@ export * from "./types"
 export const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false"
 
 /** Browser requests go to /api (same origin); Next rewrites them to the API server. */
-export const api: JachaiApi = createHttpApi(process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api")
+// Leave both unset to use the same-origin /api proxy (recommended: staff cookies stay httpOnly, no CORS).
+export const api: JachaiApi = createHttpApi(
+  process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "/api"
+)

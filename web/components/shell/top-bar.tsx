@@ -18,7 +18,7 @@ export function TopBarView({ pathname }: { pathname: string | null }) {
   const { lang, t } = useI18n()
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+    <header className="no-print sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
       <div className="container-app flex min-h-16 items-center gap-3">
         <Link
           href={navHref(lang, "")}

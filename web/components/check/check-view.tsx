@@ -1,12 +1,13 @@
 "use client"
 
-import { RotateCw, SearchX } from "lucide-react"
+import { ArrowLeft, RotateCw, SearchX } from "lucide-react"
 import Link from "next/link"
 import { use, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { api, isApiError, type CheckStatus } from "@/lib/api"
 import { cacheResult, cachedResult, forgetCheck } from "@/lib/client-store"
+import { recordCheck } from "@/lib/history"
 import { fill } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/client"
 import { useSection } from "@/lib/i18n/section-client"
@@ -14,7 +15,8 @@ import { ProcessingSteps, stepVisual } from "./processing-steps"
 import { DeleteCheck } from "./delete-check"
 import { VerdictView } from "./verdict-view"
 
-const POLL_MS = 700
+const POLL_MS = 1500
+const POLL_CAP_MS = 60_000 // then a friendly "taking longer" message with a retry
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -25,7 +27,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
   const t = useSection("check")
   const { lang } = useI18n()
   const [status, setStatus] = useState<CheckStatus | null>(null)
-  const [problem, setProblem] = useState<"not_found" | "error" | "delayed" | null>(null)
+  const [problem, setProblem] = useState<"not_found" | "error" | "delayed" | "bad_response" | null>(null)
   const [fromCache, setFromCache] = useState(false)
   const [shown, setShown] = useState(0)
   const [revealed, setRevealed] = useState(false)
@@ -37,7 +39,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout>
-    const stopPollingAt = Date.now() + 120_000
+    const stopPollingAt = Date.now() + POLL_CAP_MS
     let failures = 0
     const tick = async () => {
       try {
@@ -49,6 +51,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
         setProblem(null)
         if (s.status === "done") {
           cacheResult(s)
+          recordCheck(s, lang)
           return
         }
         if (s.status === "failed") return
@@ -59,6 +62,11 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
         timer = setTimeout(tick, POLL_MS)
       } catch (e) {
         if (!alive) return
+        if (isApiError(e) && e.code === "bad_response") {
+          // never show a verdict built from data we could not check
+          setProblem("bad_response")
+          return
+        }
         if (isApiError(e) && e.code === "not_found") {
           if (e.detail === "not_found") forgetCheck(id)
           setProblem("not_found")
@@ -81,7 +89,7 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
       alive = false
       clearTimeout(timer)
     }
-  }, [id, attempt])
+  }, [id, attempt, lang])
 
   // Reveal finished steps one at a time, so the worker can follow along.
   useEffect(() => {
@@ -121,11 +129,13 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
       </div>
     )
   }
-  if (problem === "error" || problem === "delayed" || status?.status === "failed") {
+  if (problem === "error" || problem === "delayed" || problem === "bad_response" || status?.status === "failed") {
+    const title = problem === "delayed" ? t.steps.delayedTitle : problem === "bad_response" ? t.steps.badResponseTitle : t.steps.failedTitle
+    const body = problem === "delayed" ? t.steps.delayedBody : problem === "bad_response" ? t.steps.badResponseBody : t.steps.failedBody
     return (
       <div role="alert" className="flex flex-col items-start gap-4 rounded-xl border border-unverified-border bg-unverified-soft p-5">
-        <h1 className="text-h2">{problem === "delayed" ? t.steps.delayedTitle : t.steps.failedTitle}</h1>
-        <p className="text-body-lg">{problem === "delayed" ? t.steps.delayedBody : t.steps.failedBody}</p>
+        <h1 className="text-h2">{title}</h1>
+        <p className="text-body-lg">{body}</p>
         <div className="flex flex-wrap gap-3">
           {problem && (
             <Button variant="outline" onClick={() => setAttempt((a) => a + 1)}>
@@ -158,6 +168,10 @@ export function CheckView({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <section aria-labelledby="steps-title" className="mx-auto max-w-2xl">
+      <Link href={`/${lang}/check`} className="mb-3 inline-flex min-h-12 items-center gap-2 text-base text-primary underline underline-offset-4">
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        {t.complaint.backToCheck}
+      </Link>
       <h1 id="steps-title" className="text-h1">
         {t.steps.title}
       </h1>
