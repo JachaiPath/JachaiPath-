@@ -10,7 +10,7 @@ mkdir -p "$JP_VAR_DIR"
 (cd /app/api && exec python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 \
   --proxy-headers --forwarded-allow-ips '*') &
 
-(cd /app/web && PORT=7860 HOSTNAME=0.0.0.0 NODE_ENV=production exec node server.js) &
+(cd /app/web && PORT=7860 HOSTNAME=0.0.0.0 NODE_ENV=production TRUSTED_PROXY_HOPS=1 exec node serve.mjs) &
 
 wait -n
 exit $?

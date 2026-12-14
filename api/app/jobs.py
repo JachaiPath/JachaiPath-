@@ -39,7 +39,8 @@ _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="job")
 def work_lock(kind: str, key: str | int, timeout: float = -1) -> FileLock:
     # Bounded lock files on the same shared volume as the job inputs. The OS
     # releases a lock if its owner dies, including during a long model call.
-    slot = hashlib.sha256(str(key).encode()).hexdigest()[:3]
+    # 65,536 slots: two unrelated checks rarely share one (they used to share 4,096).
+    slot = hashlib.sha256(str(key).encode()).hexdigest()[:4]
     return FileLock(settings.var_dir / f"{kind}-{slot}.lock", timeout=timeout)
 
 
@@ -142,38 +143,54 @@ def claim(worker_id: str) -> int | None:
 
 
 def execute(job_id: int, *, inline_result: bool = False) -> Job | None:
+    """Run one job. Two locks:
+    - `run` (per job) is held for the whole run. Stale recovery uses it to tell a live job from
+      one whose worker died.
+    - the job's own lock (per check, for check jobs) is held only to claim and to finish the
+      job, never during model inference, so deletion and audio for that check are not blocked.
+      A check deleted mid-run is noticed by the pipeline, which then saves nothing."""
     with SessionLocal() as db:
         job = db.get(Job, job_id)
         if job is None:
             return None
-        with work_lock(job.kind, job.ref or job.id):
-            # Deletion, stale recovery or another executor may have won first.
-            db.rollback()
-            job = db.get(Job, job_id, populate_existing=True)
-            if job is None or job.status in ("done", "failed"):
-                return job
-            if job.status == "queued":
-                job.status, job.started_at, job.attempts = "running", utcnow(), job.attempts + 1
-                job.worker = f"inline:{os.getpid()}"
-                db.commit()
+        kind, key = job.kind, job.ref or job.id
+        with work_lock("run", job_id):
+            with work_lock(kind, key):
+                # Deletion, stale recovery or another executor may have won first.
+                db.rollback()
+                job = db.get(Job, job_id, populate_existing=True)
+                if job is None or job.status in ("done", "failed"):
+                    return job
+                if job.status == "queued":
+                    job.status, job.started_at, job.attempts = "running", utcnow(), job.attempts + 1
+                    job.worker = f"inline:{os.getpid()}"
+                    db.commit()
             deadline = (job.payload or {}).get("deadline")
-            result = None
+            result, error = None, None
             try:
                 if deadline and time.time() >= deadline:
                     raise TimeoutError("request expired")
-                result = HANDLERS[job.kind](job)
-                job.status = "done"
-                if not inline_result and (not deadline or time.time() < deadline):
-                    job.result = result
+                result = HANDLERS[kind](job)
             except Exception as exc:  # never persist input from exception messages
-                log.error("job %s (%s) failed: %s", job.id, job.kind, type(exc).__name__)
-                job.status, job.error = "failed", type(exc).__name__
+                log.error("job %s (%s) failed: %s", job_id, kind, type(exc).__name__)
+                error = type(exc).__name__
             finally:
                 _recording_cleanup(job)
-            job.payload = {}
-            job.finished_at = utcnow()
-            db.commit()
-            db.expunge(job)
+            with work_lock(kind, key):
+                db.rollback()
+                job = db.get(Job, job_id, populate_existing=True)
+                if job is None:  # deleted with its check while it ran
+                    return None
+                if error:
+                    job.status, job.error = "failed", error
+                else:
+                    job.status = "done"
+                    if not inline_result and (not deadline or time.time() < deadline):
+                        job.result = result
+                job.payload = {}
+                job.finished_at = utcnow()
+                db.commit()
+                db.expunge(job)
             if inline_result:
                 job.result = result
             return job
@@ -188,7 +205,7 @@ def requeue_stale() -> int:
         db.rollback()
         for jid, kind, ref in stale:
             try:
-                with work_lock(kind, ref or jid, timeout=0):
+                with work_lock("run", jid, timeout=0), work_lock(kind, ref or jid, timeout=0):
                     job = db.scalar(select(Job).where(Job.id == jid, Job.status == "running",
                                                       Job.started_at < cutoff).with_for_update())
                     if not job:

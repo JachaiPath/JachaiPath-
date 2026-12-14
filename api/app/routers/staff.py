@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import audit
+from ..csvutil import safe_row
 from ..db import get_db
 from ..models import Agency, Appeal, Check, EvidenceRecord, User, utcnow
 from ..rbac import require
@@ -383,10 +384,10 @@ def export_aggregate(request: Request, days: int = Query(84, ge=1, le=366),
         if not s:
             continue
         row = lic.get(a.id)
-        w.writerow([a.id, a.name_en, row.data["licence_number"] if row else "", row.data["status"] if row else "",
+        w.writerow(safe_row([a.id, a.name_en, row.data["licence_number"] if row else "", row.data["status"] if row else "",
                     a.district_en, a.division_en, s["checks"], s["highRisk"],
                     f"{s['highRisk'] / s['checks']:.3f}" if s["checks"] else "",
-                    f"{sum(s['over']) / len(s['over']):.0f}" if s["over"] else "", days])
+                    f"{sum(s['over']) / len(s['over']):.0f}" if s["over"] else "", days]))
     audit.record(db, user, "export.aggregate", "export", f"agencies:{days}d", request=request)
     return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="jachaipath-agencies-{days}d.csv"'})

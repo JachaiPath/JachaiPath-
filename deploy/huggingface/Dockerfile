@@ -56,6 +56,7 @@ RUN MODEL_PROFILE=cpu JP_VAR_DIR=/tmp/build-var python scripts/download_models.p
 COPY --from=web /src/web/.next/standalone /app/web
 COPY --from=web /src/web/.next/static /app/web/.next/static
 COPY --from=web /src/web/public /app/web/public
+COPY web/serve.mjs /app/web/serve.mjs
 COPY deploy/huggingface/start.sh /app/start.sh
 RUN chmod 755 /app/start.sh && python -m compileall -q /app/api/app
 

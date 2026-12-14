@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageOps
+from sqlalchemy.orm.exc import StaleDataError
 
 from ..config import settings
 from ..countries import all_countries
@@ -34,6 +35,22 @@ log = logging.getLogger("jachaipath.pipeline")
 ENGINE_VERSION = "0.2.0"
 KEY_FIELDS = ("licence_number", "country", "fee_bdt")  # a document read missing any of these gets a second read
 STEPS = ["read_image", "find_agency", "check_licence", "check_cost", "check_route", "check_wording"]
+
+
+class CheckDeleted(Exception):
+    """The worker deleted the check while it was being processed."""
+
+
+def _exists(check_id: str) -> bool:
+    with SessionLocal() as probe:  # a fresh connection sees the latest committed state
+        return probe.get(Check, check_id) is not None
+
+
+def _discard(check_id: str, payload: Payload) -> None:
+    if payload.path:
+        payload.path.unlink(missing_ok=True)
+    for suffix in (".jpg", ".pdf"):
+        (settings.uploads_dir / f"{check_id}{suffix}").unlink(missing_ok=True)
 
 
 def initial_steps() -> list[dict[str, Any]]:
@@ -196,40 +213,23 @@ def run_check(check_id: str, payload: Payload) -> None:
         created = check.created_at if check.created_at.tzinfo else check.created_at.replace(tzinfo=check.completed_at.tzinfo)
         check.duration_ms = int((check.completed_at - created).total_seconds() * 1000)
 
-        _keep_or_delete(check, payload)
-        record = {
-            "checkId": check.id,
-            "createdAt": created.isoformat(),
-            "completedAt": check.completed_at.isoformat(),
-            "engine": {"version": ENGINE_VERSION, "decisionTable": verdict["decisionTable"],
-                       "modelProfile": settings.model_profile,
-                       "extractor": "rules+llm" if llm_report.get("asked") else "rules"},
-            "demoMode": settings.demo_mode,
-            "input": {"kind": check.input_kind, "sampleId": check.sample_id, "locale": check.locale,
-                      "text": red.text, "textChars": len(red.text), "imageKept": bool(check.image_path),
-                      "redactions": read_step.card["redactions"]},
-            "extracted": ex.to_record(),
-            "ruleVersions": snap.versions,
-            "steps": [st.to_record() for st in steps],
-            "signals": signals, "missing": missing_items, "notes": notes,
-            "sources": list(sources.values()),
-            "verdict": verdict,
-            "modelCalls": calls,
-        }
-        db.add(EvidenceRecord(check_id=check.id, record=record))
-        for c in calls:
-            db.add(ModelCall(check_id=check.id, kind=c["kind"], model=(c["model"] or "none")[:96],
-                             version=(c["version"] or "")[:64], profile=c.get("profile", settings.model_profile),
-                             latency_ms=c["latencyMs"], outcome=c["outcome"][:32]))
-        check.status = "done"
-        db.commit()
+        from ..jobs import work_lock
+
+        # Saving is done under the check's lock (deletion takes it too), and only if the check
+        # still exists: a check deleted during processing leaves no evidence and no image.
+        with work_lock("check", check_id):
+            if not _exists(check_id):
+                raise CheckDeleted
+            _save(db, check, payload, created, verdict, llm_report, red, read_step, ex, snap, steps,
+                  signals, missing_items, notes, sources, calls)
+    except (CheckDeleted, StaleDataError):
+        log.info("check %s was deleted while it ran; results discarded", check_id)
+        db.rollback()
+        _discard(check_id, payload)
     except Exception as exc:  # noqa: BLE001 - a failed check must never leave an image behind
         log.error("check %s failed: %s", check_id, type(exc).__name__)
         db.rollback()
-        if payload.path:
-            payload.path.unlink(missing_ok=True)
-        for suffix in (".jpg", ".pdf"):
-            (settings.uploads_dir / f"{check_id}{suffix}").unlink(missing_ok=True)
+        _discard(check_id, payload)
         check = db.get(Check, check_id)
         if check:
             check.status, check.error = "failed", type(exc).__name__
@@ -237,6 +237,37 @@ def run_check(check_id: str, payload: Payload) -> None:
         raise
     finally:
         db.close()
+
+
+def _save(db, check: Check, payload: Payload, created, verdict, llm_report, red, read_step, ex, snap, steps,
+          signals, missing_items, notes, sources, calls) -> None:
+    _keep_or_delete(check, payload)
+    record = {
+        "checkId": check.id,
+        "createdAt": created.isoformat(),
+        "completedAt": check.completed_at.isoformat(),
+        "engine": {"version": ENGINE_VERSION, "decisionTable": verdict["decisionTable"],
+                   "modelProfile": settings.model_profile,
+                   "extractor": "rules+llm" if llm_report.get("asked") else "rules"},
+        "demoMode": settings.demo_mode,
+        "input": {"kind": check.input_kind, "sampleId": check.sample_id, "locale": check.locale,
+                  "text": red.text, "textChars": len(red.text), "imageKept": bool(check.image_path),
+                  "redactions": read_step.card["redactions"]},
+        "extracted": ex.to_record(),
+        "ruleVersions": snap.versions,
+        "steps": [st.to_record() for st in steps],
+        "signals": signals, "missing": missing_items, "notes": notes,
+        "sources": list(sources.values()),
+        "verdict": verdict,
+        "modelCalls": calls,
+    }
+    db.add(EvidenceRecord(check_id=check.id, record=record))
+    for c in calls:
+        db.add(ModelCall(check_id=check.id, kind=c["kind"], model=(c["model"] or "none")[:96],
+                         version=(c["version"] or "")[:64], profile=c.get("profile", settings.model_profile),
+                         latency_ms=c["latencyMs"], outcome=c["outcome"][:32]))
+    check.status = "done"
+    db.commit()
 
 
 def submit(db, check_id: str, payload: Payload, sync: bool = False) -> None:

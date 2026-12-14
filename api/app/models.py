@@ -245,3 +245,13 @@ class Job(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class RateLimit(Base):
+    """Request counts per rate-limit key and fixed window, shared by every API process and kept
+    across restarts. Keys are keyed hashes (never a raw address or device id); rows older than
+    two windows are removed by the hourly retention sweep."""
+    __tablename__ = "rate_limits"
+    key: Mapped[str] = mapped_column(String(96), primary_key=True)
+    window_start: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)  # unix seconds
+    count: Mapped[int] = mapped_column(Integer, default=0)
