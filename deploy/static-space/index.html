@@ -2,67 +2,178 @@
 <html lang="bn">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JachaiPath (যাচাইপথ)</title>
-  <meta name="description" content="Check an overseas job offer before paying. Bangla and English. Runs in your browser.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c56a6'/%3E%3Cpath d='M12 7v18M20 7v18' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>যাচাইপথ · JachaiPath</title>
+  <meta name="description" content="টাকা দেওয়ার আগে বিদেশের চাকরির অফার যাচাই করুন। Check an overseas job offer before you pay. Runs in your browser; nothing is uploaded.">
+  <meta name="theme-color" content="#1c56a6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="fonts/noto-sans-bengali-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c56a6'/%3E%3Cpath d='M9 26.5 14.2 6.5M23 26.5 17.8 6.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M16 25.5v-3.2M16 18.6v-2.6M16 12.6v-2' stroke='white' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <script>
+    // Theme before first paint, so a dark-mode visitor never sees a white flash.
+    try { const t = localStorage.getItem("jp-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t } catch {}
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Icons (Lucide, ISC licence), referenced with <use href="#i-…"> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-flask" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
+      <symbol id="i-lang" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+      <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+      <symbol id="i-text" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M8 11h8"/><path d="M8 15h5"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+      <symbol id="i-licence" viewBox="0 0 24 24"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 3 7h18Z"/></symbol>
+      <symbol id="i-cost" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></symbol>
+      <symbol id="i-route" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+      <symbol id="i-words" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#check" data-t="skip">মূল অংশে যান</a>
+
+  <div class="demo-strip" role="note">
+    <div class="wrap demo-row">
+      <svg class="ic sm" aria-hidden="true"><use href="#i-flask"/></svg>
+      <p><strong data-t="demoLabel">ডেমো ডেটা:</strong> <span data-t="demoBody">এজেন্সি ও লাইসেন্স নম্বরগুলো কাল্পনিক। যাচাই আপনার ব্রাউজারেই চলে; লেখা বা ছবি কোথাও পাঠানো হয় না।</span></p>
+    </div>
+  </div>
+
   <header class="top">
     <div class="wrap top-row">
-      <div class="brand"><span class="mark" aria-hidden="true"></span><span>JachaiPath <span class="bn">যাচাইপথ</span></span></div>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="bn" aria-pressed="true">বাংলা</button>
-        <button type="button" data-lang="en" aria-pressed="false">English</button>
+      <a class="brand" href="#" aria-label="যাচাইপথ" data-t-aria="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" class="logo-bg"/>
+          <path d="M9 26.5 14.2 6.5M23 26.5 17.8 6.5" class="logo-road" stroke-width="2.6"/>
+          <path d="M16 25.5v-3.2M16 18.6v-2.6M16 12.6v-2" class="logo-road" stroke-width="2.2"/>
+        </svg>
+        <span class="wordmark" data-t="brand">যাচাইপথ</span>
+      </a>
+      <div class="top-actions">
+        <button id="lang-toggle" type="button" class="btn outline" lang="en">
+          <svg class="ic" aria-hidden="true"><use href="#i-lang"/></svg><span>English</span>
+        </button>
+        <button id="theme-toggle" type="button" class="btn icon ghost" aria-label="গাঢ় রং" data-t-aria="themeDark">
+          <svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <p class="demo" data-t="demo"></p>
-    <h1 data-t="title"></h1>
-    <p class="lead" data-t="lead"></p>
-
-    <section class="card" aria-labelledby="input-title">
-      <h2 id="input-title" class="sr" data-t="inputTitle"></h2>
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected="true" data-t="tabText"></button>
-        <button type="button" role="tab" id="tab-photo" aria-controls="panel-photo" aria-selected="false" data-t="tabPhoto"></button>
-        <button type="button" role="tab" id="tab-samples" aria-controls="panel-samples" aria-selected="false" data-t="tabSamples"></button>
+  <main>
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div class="hero-card">
+        <div class="hero-main">
+          <h1 id="hero-title" data-t="promise">টাকা দেওয়ার আগে চাকরির অফার যাচাই করুন</h1>
+          <p class="lead" data-t="sub">অফারের লেখা পেস্ট করুন বা ছবি দিন। এজেন্সির লাইসেন্স, খরচের সরকারি সীমা, যাত্রাপথ আর চাপ দেওয়ার ভাষা দেখে সিদ্ধান্ত নিন।</p>
+          <a class="btn primary lg" href="#check" id="hero-cta">
+            <svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span data-t="cta">অফার যাচাই করুন</span>
+          </a>
+          <a class="link-arrow" href="#how"><span data-t="howDecides">কীভাবে সিদ্ধান্ত নেওয়া হয়</span><svg class="ic sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <aside class="hero-trust" aria-labelledby="trust-title">
+          <h2 id="trust-title" class="eyebrow" data-t="trustTitle">আপনার নিরাপত্তা</h2>
+          <ul class="trust">
+            <li><span class="trust-ic"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+              <div><strong data-t="trustFreeT">সম্পূর্ণ বিনামূল্যে</strong><p data-t="trustFreeB">যাচাই করতে কোনো টাকা লাগে না, কখনো লাগবে না।</p></div></li>
+            <li><span class="trust-ic"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg></span>
+              <div><strong data-t="trustIdT">অ্যাকাউন্ট লাগে না</strong><p data-t="trustIdB">লগইন ছাড়াই যাচাই করুন। ফোন, আইডি ও পাসপোর্ট নম্বর নিজে থেকেই ঢেকে দেওয়া হয়।</p></div></li>
+            <li><span class="trust-ic"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span>
+              <div><strong data-t="trustLocalT">কিছুই পাঠানো হয় না</strong><p data-t="trustLocalB">লেখা আর ছবি আপনার ফোন বা কম্পিউটারেই পড়া হয়। কোনো সার্ভারে যায় না।</p></div></li>
+          </ul>
+        </aside>
       </div>
-      <div id="panel-text" role="tabpanel" aria-labelledby="tab-text">
-        <label for="offer" class="sr" data-t="tabText"></label>
-        <textarea id="offer" rows="7" data-t-placeholder="placeholder"></textarea>
-      </div>
-      <div id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
-        <p class="hint" data-t="photoHint"></p>
-        <label class="file"><input id="photo" type="file" accept="image/*"><span data-t="choosePhoto"></span></label>
-        <img id="preview" alt="" hidden>
-      </div>
-      <div id="panel-samples" role="tabpanel" aria-labelledby="tab-samples" hidden>
-        <p class="hint" data-t="samplesHint"></p>
-        <div id="samples" class="samples"></div>
-      </div>
-      <button id="go" type="button" class="primary" data-t="check"></button>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section id="result" class="result" hidden aria-live="polite"></section>
+    <section id="check" class="wrap section" aria-labelledby="check-title" tabindex="-1">
+      <div class="card check-card">
+        <div class="card-head">
+          <h2 id="check-title" data-t="checkTitle">অফার যাচাই করুন</h2>
+          <p class="muted" data-t="checkLead">চাকরির বিজ্ঞাপন, অফার লেটার বা মেসেজের লেখা পেস্ট করুন, অথবা একটি ছবি দিন।</p>
+        </div>
+        <div class="segmented" role="tablist" aria-labelledby="check-title">
+          <button type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected="true">
+            <svg class="ic" aria-hidden="true"><use href="#i-text"/></svg><span data-t="tabText">লেখা পেস্ট করুন</span></button>
+          <button type="button" role="tab" id="tab-photo" aria-controls="panel-photo" aria-selected="false" tabindex="-1">
+            <svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span data-t="tabPhoto">ছবি দিন</span></button>
+        </div>
+        <div id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+          <label for="offer" class="field-label" data-t="pasteLabel">বিজ্ঞাপন বা মেসেজের লেখা</label>
+          <textarea id="offer" rows="7" placeholder="এখানে লেখা পেস্ট করুন…" data-t-placeholder="pastePlaceholder"></textarea>
+        </div>
+        <div id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
+          <label class="drop" id="drop">
+            <input id="photo" type="file" accept="image/*">
+            <svg class="ic lg" aria-hidden="true"><use href="#i-image"/></svg>
+            <span class="drop-title" data-t="choosePhoto">ছবি বেছে নিন</span>
+            <span class="muted sm" data-t="dropHere">অথবা ছবি এখানে টেনে আনুন</span>
+          </label>
+          <figure id="preview-wrap" class="preview" hidden>
+            <img id="preview" alt="">
+            <figcaption><button type="button" class="btn ghost sm-btn" id="photo-change" data-t="change">অন্য ছবি বেছে নিন</button></figcaption>
+          </figure>
+          <p class="muted sm" data-t="photoHint">পরিষ্কার, সোজা করে তোলা ছবি সবচেয়ে ভালো পড়া যায়। ছবি এখানেই পড়া হয়, কোথাও পাঠানো হয় না।</p>
+        </div>
+        <button id="go" type="button" class="btn primary lg block">
+          <span class="spinner" aria-hidden="true"></span><span data-t="start">যাচাই শুরু করুন</span>
+        </button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <p id="engine" class="engine" data-state="loading">
+          <svg class="ic sm" aria-hidden="true"><use href="#i-cpu"/></svg><span data-t="engineLoading">যাচাইয়ের নিয়ম লোড হচ্ছে…</span>
+        </p>
+      </div>
+    </section>
 
-    <section class="about">
-      <h2 data-t="aboutTitle"></h2>
-      <ul>
-        <li data-t="about1"></li>
-        <li data-t="about2"></li>
-        <li data-t="about3"></li>
-      </ul>
+    <section id="result" class="wrap section result" aria-labelledby="result-title" tabindex="-1" hidden></section>
+
+    <section class="wrap section" aria-labelledby="samples-title">
+      <div class="section-head">
+        <h2 id="samples-title" data-t="samplesTitle">নমুনা অফার দিয়ে দেখুন</h2>
+        <p class="muted" data-t="samplesBody">এগুলো বানানো নমুনা। কোনো আসল এজেন্সি নয়।</p>
+      </div>
+      <ul id="samples" class="samples"></ul>
+    </section>
+
+    <section id="how" class="wrap section" aria-labelledby="how-title" tabindex="-1">
+      <div class="section-head">
+        <h2 id="how-title" data-t="howTitle">কীভাবে সিদ্ধান্ত নেওয়া হয়</h2>
+      </div>
+      <ol class="how">
+        <li><span class="how-n" aria-hidden="true">১</span><div><strong data-t="how1T">ফলাফল মাত্র তিনটি</strong><p data-t="how1B">তথ্য মিলেছে, যাচাই করা যায়নি, অথবা উচ্চ ঝুঁকির লক্ষণ। কোনো এজেন্সিকে আমরা দোষী বলি না।</p></div></li>
+        <li><span class="how-n" aria-hidden="true">২</span><div><strong data-t="how2T">লেখা নিয়মই সিদ্ধান্ত নেয়</strong><p data-t="how2B">প্রতিটি কারণ একটি লেখা নিয়ম থেকে আসে, সাথে উৎস ও তারিখ দেখানো হয়।</p></div></li>
+        <li><span class="how-n" aria-hidden="true">৩</span><div><strong data-t="how3T">অনুমান নয়</strong><p data-t="how3B">কিছু পড়া বা মেলানো না গেলে ফলাফল হয় “যাচাই করা যায়নি”, সাথে কী বাকি আছে তা।</p></div></li>
+      </ol>
+      <p class="callout" data-t="lightDemo">এটি হালকা ডেমো: নিয়মগুলো আপনার ব্রাউজারে চলে। পুরো অ্যাপে ভাষা-মডেল, বাংলায় পড়ে শোনানো, অভিযোগের খসড়া, আপিল ও কর্মকর্তাদের অংশ আছে। কোনো সিদ্ধান্তের আগে সরকারি উৎসে নিজে যাচাই করুন। হটলাইন ১৬১৩৫ (উৎস এখনো যাচাই হয়নি)।</p>
     </section>
   </main>
-  <footer class="wrap foot" data-t="foot"></footer>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <svg class="logo sm" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" class="logo-bg"/>
+        <path d="M9 26.5 14.2 6.5M23 26.5 17.8 6.5" class="logo-road" stroke-width="2.6"/>
+        <path d="M16 25.5v-3.2M16 18.6v-2.6M16 12.6v-2" class="logo-road" stroke-width="2.2"/>
+      </svg>
+      <div>
+        <p><strong data-t="footFree">যাচাইপথ সবসময় বিনামূল্যে।</strong></p>
+        <p data-t="footNotGov">যাচাইপথ একটি হ্যাকাথন প্রকল্প। এটি সরকারি সেবা নয়।</p>
+        <p data-t="footDemo">এখানে দেখানো সব তথ্য ডেমো ডেটা, আসল রেকর্ড নয়। ব্রাউজারে চলে Pyodide ও tesseract.js দিয়ে।</p>
+      </div>
+    </div>
+  </footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

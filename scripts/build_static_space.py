@@ -50,6 +50,11 @@ def build(out: Path) -> Path:
     (out / "files.json").write_text(json.dumps({"py": files, "samples": samples}, ensure_ascii=False), encoding="utf-8")
     for name in ("index.html", "app.js", "style.css", "README.md"):
         shutil.copyfile(SRC / name, out / name)
+    # The app's own fonts (OFL), served from the Space so the page needs no third-party font host.
+    (out / "fonts").mkdir(exist_ok=True)
+    for font in sorted((ROOT / "web" / "app" / "fonts").glob("*")):
+        if font.suffix in (".woff2", ".txt"):
+            shutil.copyfile(font, out / "fonts" / font.name)
     return out
 
 

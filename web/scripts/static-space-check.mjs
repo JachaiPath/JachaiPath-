@@ -9,7 +9,9 @@ import { chromium } from "playwright-core"
 const url = process.argv[2] ?? "http://127.0.0.1:8765/"
 const photo = process.argv[3]
 const out = process.argv[4] ?? "static-space-shots"
-const browser = await chromium.launch({ channel: "msedge" })
+// PW_CHANNEL= (empty) uses Playwright's own Chromium (`npx playwright-core install chromium-headless-shell`).
+const channel = process.env.PW_CHANNEL ?? "msedge"
+const browser = await chromium.launch(channel ? { channel } : {})
 const page = await browser.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 })
 const errors = []
 page.on("pageerror", (e) => errors.push(String(e)))
@@ -21,13 +23,11 @@ async function verdict() {
 }
 
 await page.goto(url)
-await page.click("#tab-samples")
-await page.click(".sample >> nth=2")
-await page.click("#go")
+await page.click(".sample >> nth=2") // sample cards start the check themselves
 console.log("sample (chat-qa):", await verdict())
 await page.screenshot({ path: `${out}/sample-bn.png`, fullPage: true })
 
-await page.click("[data-lang=en]")
+await page.click("#lang-toggle")
 await page.click("#tab-text")
 await page.fill("#offer", "Alpha Demo Recruiting. Licence RL-D0142. Saudi Arabia electrician. Total cost 9,50,000 taka. Pay today, limited seats.")
 await page.evaluate(() => (document.querySelector("#result").hidden = true))

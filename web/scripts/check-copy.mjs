@@ -10,8 +10,8 @@ import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-// Frontend copy, plus the API and seed data, which also produce worker-facing text.
-const DIRS = ["lib/i18n", "lib/samples.ts", "components", "app", "../api/app", "../data"]
+// Frontend copy, plus the API, seed data and the static Space, which also produce worker-facing text.
+const DIRS = ["lib/i18n", "lib/samples.ts", "components", "app", "../api/app", "../data", "../deploy/static-space"]
 const BANNED = [
   /\bfraud\w*/i,
   /\bfake\w*/i,
