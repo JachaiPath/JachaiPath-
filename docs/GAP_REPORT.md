@@ -66,7 +66,7 @@ Audit date: 2026-11-19. Baseline commit `4eacfd1`.
 |---|---|---|
 | 1 | done | `api/app/ml/` (interfaces, registry, catalog); a test fails if code outside it imports a model library |
 | 2 | done | Tesseract adapter + pypdfium2 for scanned PDFs |
-| 3 | done | gpu: Qwen3.5-9B vision; cpu: EasyOCR (both tested end to end; docs/EVALUATION_CPU.md) |
+| 3 | partial | gpu: Qwen3.5-9B vision (tested end to end: docs/EVALUATION.md). cpu: EasyOCR adapter in place, but **not yet measured**: docs/EVALUATION_CPU.md ran without any image reader and is not a cpu-profile result (see the note at its top) |
 | 4 | done | llama.cpp json_schema + Pydantic + 1 retry + grounding; Qwen3.5-9B tested (~1.4 s) |
 | 5 | done | `contact_phone` (masked tail + keyed hash) |
 | 6 | done | CTranslate2 fp16 on the GPU; 17.7% WER on 200 FLEURS bn clips (docs/EVALUATION_STT.md) |

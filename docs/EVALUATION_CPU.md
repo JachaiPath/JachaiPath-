@@ -1,4 +1,11 @@
-# Evaluation report
+# Evaluation report (historical, not a clean CPU-profile measurement)
+
+> **Read this before using any number below.** This file was meant to be the cpu-profile evaluation, but it is **not a clean cpu run** and its numbers must not be quoted as cpu-profile performance:
+> - Its header says profile `gpu`, and its image reader (`image_ocr`, llama.cpp vision) was unavailable. So neither the gpu profile's image reader nor the cpu profile's (EasyOCR) took part: image checks relied on document OCR (Tesseract) alone.
+> - It was generated in the same commit (`0c4c201`, 2026-11-19) that fixed `make up MODEL_PROFILE=x` not reaching the containers. The likeliest cause is a stack running a mix of cpu and gpu settings, but that cannot be confirmed from the record.
+> - The numbers are kept as a historical artifact (see `Result.md`, "Provenance limitation"). **No clean cpu-profile measurement exists yet.** To make one, run `make models` and `make up` with `MODEL_PROFILE=cpu` in `.env`, check that `/health` reports profile `cpu` and `image_ocr` EasyOCR available, then run `make eval` and save the report here.
+>
+> Note added 2026-12-14. Everything below is unchanged from the original.
 
 Generated 2026-11-19 by `make eval` (api/eval/run_eval.py), profile `gpu`, 32 text items + 28 images. Re-run it after any rule, model or extractor change.
 
